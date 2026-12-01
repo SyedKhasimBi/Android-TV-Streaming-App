@@ -6,7 +6,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 object RetrofitClient {
 
     private const val BASE_URL = "https://api.themoviedb.org/3/"
-    const val API_KEY = "8a383511060280b54ee8d723c85c8167"
+    const val API_KEY = "YOUR_TMDB_API_KEY"
 
     val apiService: TmdbApiService by lazy {
         Retrofit.Builder()
