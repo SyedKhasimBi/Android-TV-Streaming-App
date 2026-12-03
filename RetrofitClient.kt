@@ -1,4 +1,4 @@
-package com.example.rexomitvapp
+package com.example.cinestreamtv
 
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
