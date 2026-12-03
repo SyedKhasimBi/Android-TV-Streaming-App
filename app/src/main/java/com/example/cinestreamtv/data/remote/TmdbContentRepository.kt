@@ -10,6 +10,18 @@ class TmdbContentRepository(
     private val apiKey: String = RetrofitClient.API_KEY
 ) : ContentRepository {
 
+    companion object {
+        private const val IMAGE_BASE_URL = "https://tmdb.org"
+        private const val POSTER_SIZE = "w500"
+        private const val BACKDROP_SIZE = "w780"
+    }
+
+    private fun buildImageUrl(size: String, path: String?): String? {
+        if (path.isNullOrBlank()) return null
+        val normalizedPath = if (path.startsWith("/")) path else "/$path"
+        return "$IMAGE_BASE_URL$size$normalizedPath"
+    }
+
     private fun TmdbMovie.toMediaItem(defaultType: MediaType = MediaType.MOVIE): MediaItem {
         val type = when (mediaType?.lowercase()) {
             "tv" -> MediaType.TV
@@ -20,8 +32,8 @@ class TmdbContentRepository(
             id = id,
             title = title ?: name ?: "Untitled",
             mediaType = type,
-            posterUrl = posterPath?.let { "https://tmdb.org" },
-            backdropUrl = backdropPath?.let { "https://tmdb.org" },
+            posterUrl = buildImageUrl(POSTER_SIZE, posterPath),
+            backdropUrl = buildImageUrl(BACKDROP_SIZE, backdropPath),
             overview = overview ?: "",
             rating = voteAverage
         )
@@ -80,3 +92,7 @@ class TmdbContentRepository(
         }
     }
 }
+           
+            
+       
+          
