@@ -1,13 +1,18 @@
 package com.example.cinestreamtv.data.remote
 
-data class MovieResponse(
-    val results:List<TmdbMovie>
+import com.google.gson.annotations.SerializedName
+
+data class TmdbResponse(
+    val results: List<TmdbMovie>
 )
+
 data class TmdbMovie(
-    val id:Int,
-    val title:String?,
-    val poster_path:String?,
-    val backdrop_path:String?,
-    val overview:String?,
-    val vote_average:Double?
+    val id: Int,
+    val title: String? = null,
+    val name: String? = null,
+    @SerializedName("media_type") val mediaType: String? = null,
+    @SerializedName("poster_path") val posterPath: String? = null,
+    @SerializedName("backdrop_path") val backdropPath: String? = null,
+    val overview: String? = null,
+    @SerializedName("vote_average") val voteAverage: Double? = null
 )
