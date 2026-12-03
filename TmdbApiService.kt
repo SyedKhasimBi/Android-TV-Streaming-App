@@ -1,4 +1,4 @@
-package com.example.rexomitvapp
+package com.example.cinestreamtv
 
 import retrofit2.Call
 import retrofit2.http.GET
