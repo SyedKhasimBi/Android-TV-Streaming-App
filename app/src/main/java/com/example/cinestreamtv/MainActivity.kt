@@ -13,6 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
+import com.example.cinestreamtv.ui.screens.SplashScreen
 import com.example.cinestreamtv.ui.theme.CineStreamTVTheme
 import com.example.cinestreamtv.ui.theme.Dimension
 
@@ -26,7 +27,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     shape = RectangleShape
                 ) {
-                    Greeting("Android")
+                    SplashScreen(onNext = {})
                 }
             }
         }
