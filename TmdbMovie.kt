@@ -1,4 +1,4 @@
-package com.example.rexomitvapp
+package com.example.cinestreamtv
 
 data class MovieResponse(
     val results:List<TmdbMovie>
