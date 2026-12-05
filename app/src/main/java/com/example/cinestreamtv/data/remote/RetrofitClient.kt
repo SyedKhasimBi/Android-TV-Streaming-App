@@ -1,12 +1,12 @@
 package com.example.cinestreamtv.data.remote
 
+import com.example.cinestreamtv.BuildConfig
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-
-    private const val BASE_URL = "https://api.themoviedb.org/3/"
-    const val API_KEY = "YOUR_TMDB_API_API"
+    private const val BASE_URL = "https://themoviedb.org"
+    val API_KEY: String = BuildConfig.TMDB_API_KEY
 
     val apiService: TmdbApiService by lazy {
         Retrofit.Builder()
