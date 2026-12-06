@@ -13,8 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Surface
+import coil.Coil
+import coil.ImageLoader
 import com.example.cinestreamtv.data.local.CineStreamDatabase
 import com.example.cinestreamtv.data.local.RoomProfileRepository
+import com.example.cinestreamtv.data.remote.RetrofitClient
 import com.example.cinestreamtv.data.remote.TmdbContentRepository
 import com.example.cinestreamtv.domain.model.Profile
 import com.example.cinestreamtv.player.CineStreamPlayerScreen
@@ -26,6 +29,11 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalTvMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val imageLoader = ImageLoader.Builder(this)
+            .okHttpClient { RetrofitClient.okHttpClient }
+            .build()
+        Coil.setImageLoader(imageLoader)
 
         val database = CineStreamDatabase.getDatabase(applicationContext)
         val profileRepository = RoomProfileRepository(database.profileDao())
