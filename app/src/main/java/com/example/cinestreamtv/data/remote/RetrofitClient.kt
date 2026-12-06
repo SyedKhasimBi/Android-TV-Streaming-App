@@ -5,7 +5,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    private const val BASE_URL = "https://themoviedb.org"
+    private const val BASE_URL = "https://api.themoviedb.org/3/"
     val API_KEY: String = BuildConfig.TMDB_API_KEY
 
     val apiService: TmdbApiService by lazy {
