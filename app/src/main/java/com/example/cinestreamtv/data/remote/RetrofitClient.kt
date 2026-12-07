@@ -7,7 +7,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    private const val BASE_URL = "https://themoviedb.org"
+    private const val BASE_URL = "https://api.themoviedb.org/3/"
     val API_KEY: String = BuildConfig.TMDB_API_KEY
 
     private val okHttpClient: OkHttpClient by lazy {
