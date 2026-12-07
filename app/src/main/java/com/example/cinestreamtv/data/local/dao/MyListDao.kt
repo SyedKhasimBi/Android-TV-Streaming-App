@@ -17,4 +17,7 @@ interface MyListDao {
 
     @Query("DELETE FROM my_list WHERE profileId = :profileId AND movieId = :movieId")
     suspend fun removeFromMyList(profileId: Int, movieId: Int)
+
+    @Query("DELETE FROM my_list WHERE profileId = :profileId")
+    suspend fun deleteAllForProfile(profileId: Int)
 }

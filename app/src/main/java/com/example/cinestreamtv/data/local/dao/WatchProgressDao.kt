@@ -14,4 +14,7 @@ interface WatchProgressDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveProgress(progress: WatchProgressEntity)
+
+    @Query("DELETE FROM watch_progress WHERE profileId = :profileId")
+    suspend fun deleteAllForProfile(profileId: Int)
 }

@@ -7,5 +7,6 @@ data class MyListEntity(
     val profileId: Int,
     val movieId: Int,
     val title: String,
-    val posterPath: String?
+    val posterPath: String?,
+    val mediaType: String = "MOVIE"
 )

@@ -288,7 +288,7 @@ fun HomeScreen(
                                 selectedItem = MediaItem(
                                     id = saved.movieId,
                                     title = saved.title,
-                                    mediaType = MediaType.MOVIE,
+                                    mediaType = if (saved.mediaType == "TV") MediaType.TV else MediaType.MOVIE,
                                     posterUrl = saved.posterPath,
                                     backdropUrl = saved.posterPath,
                                     overview = "Saved in ${profile.name}'s watchlist.",
@@ -376,11 +376,27 @@ fun HomeScreen(
                 }
             }
 
-            LaunchedEffect(item.id, selectedSeason) {
-                val season = selectedSeason ?: return@LaunchedEffect
-                episodesState = UiState.Loading
-                episodesState = contentRepository.getSeasonEpisodes(item.id, season)
-            }
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        if (isInMyList) {
+                                            myListDao.removeFromMyList(profile.id, item.id)
+                                        } else {
+                                            myListDao.addToMyList(
+                                                MyListEntity(
+                                                    profileId = profile.id,
+                                                    movieId = item.id,
+                                                    title = item.title,
+                                                    posterPath = item.posterUrl,
+                                                    mediaType = item.mediaType.name
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text(text = if (isInMyList) "✓ In My List" else "+ My List")
+                            }
 
             DetailsScreen(
                 item = item,

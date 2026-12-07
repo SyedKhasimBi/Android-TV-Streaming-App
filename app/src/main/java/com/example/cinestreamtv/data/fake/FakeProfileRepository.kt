@@ -21,4 +21,9 @@ class FakeProfileRepository : ProfileRepository {
         profiles.add(newProfile)
         return UiState.Success(newProfile)
     }
+
+    override suspend fun deleteProfile(id: Int): UiState<Unit> {
+        profiles.removeAll { it.id == id }
+        return UiState.Success(Unit)
+    }
 }

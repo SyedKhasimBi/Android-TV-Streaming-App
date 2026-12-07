@@ -36,7 +36,11 @@ class MainActivity : ComponentActivity() {
         Coil.setImageLoader(imageLoader)
 
         val database = CineStreamDatabase.getDatabase(applicationContext)
-        val profileRepository = RoomProfileRepository(database.profileDao())
+        val profileRepository = RoomProfileRepository(
+            profileDao = database.profileDao(),
+            myListDao = database.myListDao(),
+            watchProgressDao = database.watchProgressDao()
+        )
         val contentRepository = TmdbContentRepository()
         val sampleStreamUrl = "https://samplelib.com/mp4/sample-30s.mp4"
 
