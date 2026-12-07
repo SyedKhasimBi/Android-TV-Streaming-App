@@ -15,6 +15,12 @@ interface ContentRepository {
     suspend fun getTrendingToday(): UiState<List<MediaItem>>
     suspend fun search(query: String): UiState<List<MediaItem>>
 
+    suspend fun getTopRated(): UiState<List<MediaItem>> = UiState.Empty
+    suspend fun getUpcomingMovies(): UiState<List<MediaItem>> = UiState.Empty
+    suspend fun getAiringTodayTV(): UiState<List<MediaItem>> = UiState.Empty
+    suspend fun getOngoingTV(): UiState<List<MediaItem>> = UiState.Empty
+    suspend fun getLatestMovies(): UiState<List<MediaItem>> = UiState.Empty
+
     suspend fun getGenres(type: MediaType): UiState<List<Genre>> = UiState.Empty
     suspend fun discover(filters: SearchFilters): UiState<List<MediaItem>> = UiState.Empty
     suspend fun getMediaDetail(id: Int, type: MediaType): UiState<MediaDetail> =
