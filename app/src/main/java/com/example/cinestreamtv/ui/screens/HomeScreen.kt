@@ -60,6 +60,9 @@ import com.example.cinestreamtv.ui.UiState
 import com.example.cinestreamtv.ui.components.PosterCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableIntStateOf
+import com.example.cinestreamtv.domain.model.Episode
+import com.example.cinestreamtv.domain.model.MediaDetail
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -288,10 +291,42 @@ fun HomeScreen(
             val savedProgress = continueWatching.find { it.movieId == item.id }?.positionMs ?: 0L
             val isInMyList = myList.any { it.movieId == item.id }
 
+            var detailState by remember(item.id, item.mediaType) {
+                mutableStateOf<UiState<MediaDetail>>(UiState.Loading)
+            }
+            var retryKey by remember(item.id) { mutableIntStateOf(0) }
+
+            LaunchedEffect(item.id, item.mediaType, retryKey) {
+                detailState = UiState.Loading
+                detailState = contentRepository.getMediaDetail(item.id, item.mediaType)
+            }
+
+            var selectedSeason by remember(item.id) { mutableStateOf<Int?>(null) }
+            var episodesState by remember(item.id) {
+                mutableStateOf<UiState<List<Episode>>>(UiState.Empty)
+            }
+
+            LaunchedEffect(detailState) {
+                val d = (detailState as? UiState.Success)?.data
+                if (d != null && item.mediaType == MediaType.TV && selectedSeason == null) {
+                    selectedSeason = (d.seasons.firstOrNull { it.number > 0 } ?: d.seasons.firstOrNull())?.number
+                }
+            }
+
+            LaunchedEffect(item.id, selectedSeason) {
+                val season = selectedSeason ?: return@LaunchedEffect
+                episodesState = UiState.Loading
+                episodesState = contentRepository.getSeasonEpisodes(item.id, season)
+            }
+
             DetailsScreen(
                 item = item,
+                detailState = detailState,
                 isInMyList = isInMyList,
                 savedProgress = savedProgress,
+                selectedSeason = selectedSeason,
+                episodesState = episodesState,
+                onSeasonSelected = { selectedSeason = it},
                 onPlay = {
                     selectedItem = null
                     onPlayVideo(item.id, item.title, savedProgress)
@@ -312,7 +347,9 @@ fun HomeScreen(
                         }
                     }
                 },
-                onClose = { selectedItem = null }
+                onClose = { selectedItem = null },
+                onRetry = { retryKey++ },
+                onItemClick = { selectedItem = it }
             )
         }
     }
