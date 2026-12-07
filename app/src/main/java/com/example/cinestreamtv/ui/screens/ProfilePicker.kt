@@ -45,6 +45,9 @@ import androidx.tv.material3.Text
 import com.example.cinestreamtv.domain.model.Profile
 import com.example.cinestreamtv.data.local.RoomProfileRepository
 import com.example.cinestreamtv.ui.UiState
+import com.example.cinestreamtv.ui.components.EmptyState
+import com.example.cinestreamtv.ui.components.ErrorState
+import com.example.cinestreamtv.ui.components.LoadingState
 import kotlinx.coroutines.launch
 
 // Looks live here so they are easy to change (move into the theme later).
@@ -78,13 +81,11 @@ fun ProfilePicker(
         profilesState = UiState.Loading
         val result = profileRepository.getAllProfiles()
         profilesState = result
-        // First launch: no profiles yet, so go straight to creating one.
         if (result is UiState.Empty) showAddForm = true
     }
 
     LaunchedEffect(Unit) { loadProfiles() }
 
-    // Initial focus: name field when the form is open, otherwise the first profile.
     LaunchedEffect(profilesState, showAddForm) {
         runCatching {
             if (showAddForm) nameFieldFocus.requestFocus()
@@ -111,11 +112,14 @@ fun ProfilePicker(
             Spacer(modifier = Modifier.height(32.dp))
 
             when (val state = profilesState) {
-                is UiState.Loading -> CircularProgressIndicator(color = Accent)
-                is UiState.Error -> Text(text = state.message, color = Color.Red)
-                is UiState.Empty -> Text(
-                    text = "Create your first profile to get started",
-                    color = Color.Gray
+                is UiState.Loading -> LoadingState()
+                is UiState.Error -> ErrorState(
+                    message = state.message,
+                    onRetry = { scope.launch { loadProfiles() } },
+                    requestFocus = true
+                )
+                is UiState.Empty -> EmptyState(
+                    message = "Create your first profile to get started"
                 )
                 is UiState.Success -> {
                     if (!showAddForm) {
@@ -259,7 +263,6 @@ fun ProfilePicker(
                             Text(text = "Save Profile")
                         }
 
-                        // Only offer Cancel when there is a profile to go back to.
                         if (profilesState is UiState.Success) {
                             OutlinedButton(onClick = {
                                 formError = null

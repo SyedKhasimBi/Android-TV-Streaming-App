@@ -64,6 +64,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import com.example.cinestreamtv.domain.model.Episode
 import com.example.cinestreamtv.domain.model.MediaDetail
 import com.example.cinestreamtv.ui.components.FeaturedBanner
+import com.example.cinestreamtv.ui.components.LoadingState
+import com.example.cinestreamtv.ui.components.ErrorState
+import com.example.cinestreamtv.ui.components.EmptyState
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -73,6 +76,7 @@ fun HomeScreen(
     myListDao: MyListDao,
     watchProgressDao: WatchProgressDao,
     onSwitchProfile: () -> Unit,
+    onRetry: () -> Unit,
     onPlayVideo: (movieId: Int, title: String, startPositionMs: Long) -> Unit
 ) {
     var trendingState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
@@ -83,6 +87,7 @@ fun HomeScreen(
     var isSearchEditing by remember { mutableStateOf(false) }
     var searchState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
     var selectedItem by remember { mutableStateOf<MediaItem?>(null) }
+    var homeRetryKey by remember { mutableIntStateOf(0) }
 
     val myList by myListDao.getMyList(profile.id).collectAsState(initial = emptyList())
     val continueWatching by watchProgressDao.getContinueWatching(profile.id).collectAsState(initial = emptyList())
@@ -102,6 +107,10 @@ fun HomeScreen(
     }
 
     LaunchedEffect(Unit) {
+        trendingState = UiState.Loading
+        popularMoviesState = UiState.Loading
+        popularTvState = UiState.Loading
+        trendingWeekState = UiState.Loading
         trendingState = contentRepository.getTrendingToday()
         popularMoviesState = contentRepository.getPopularMovies()
         popularTvState = contentRepository.getPopularTV()
@@ -232,7 +241,8 @@ fun HomeScreen(
                         MediaRowSection(
                             title = "Search Results for \"$searchQuery\"",
                             state = searchState,
-                            onItemClick = { selectedItem = it }
+                            onItemClick = { selectedItem = it },
+                            onRetry = { homeRetryKey++ }
                         )
                     }
                 }
@@ -272,7 +282,8 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Trending Today",
                         state = trendingState,
-                        onItemClick = { selectedItem = it }
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
                     )
                 }
 
@@ -280,7 +291,8 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Trending This Week",
                         state = trendingWeekState,
-                        onItemClick = { selectedItem = it }
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
                     )
                 }
 
@@ -288,7 +300,8 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Popular Movies",
                         state = popularMoviesState,
-                        onItemClick = { selectedItem = it }
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
                     )
                 }
 
@@ -296,7 +309,8 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Popular TV Shows",
                         state = popularTvState,
-                        onItemClick = { selectedItem = it }
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
                     )
                 }
             }
@@ -375,7 +389,8 @@ fun HomeScreen(
 private fun MediaRowSection(
     title: String,
     state: UiState<List<MediaItem>>,
-    onItemClick: (MediaItem) -> Unit
+    onItemClick: (MediaItem) -> Unit,
+    onRetry: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -385,9 +400,9 @@ private fun MediaRowSection(
             fontWeight = FontWeight.SemiBold
         )
         when (state) {
-            is UiState.Loading -> CircularProgressIndicator(color = Color(0xFF7C4DFF))
-            is UiState.Error -> Text(text = state.message, color = Color(0xFFFF6B6B))
-            is UiState.Empty -> Text(text = "No titles available", color = Color.Gray)
+            is UiState.Loading -> LoadingState()
+            is UiState.Error -> ErrorState(message = state.message, onRetry = onRetry)
+            is UiState.Empty -> EmptyState(message = "No titles available")
             is UiState.Success -> {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(state.data, key = { it.id }) { item ->
