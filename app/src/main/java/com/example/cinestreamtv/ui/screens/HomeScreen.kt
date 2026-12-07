@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableIntStateOf
 import com.example.cinestreamtv.domain.model.Episode
 import com.example.cinestreamtv.domain.model.MediaDetail
+import com.example.cinestreamtv.ui.components.FeaturedBanner
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -209,6 +210,20 @@ fun HomeScreen(
                         OutlinedButton(onClick = onSwitchProfile) {
                             Text(text = "Profile: ${profile.name}")
                         }
+                    }
+                }
+
+                val featured = (trendingState as? UiState.Success)?.data
+                    ?.firstOrNull { !it.backdropUrl.isNullOrBlank() }
+
+                if (featured != null && searchQuery.isBlank()) {
+                    item {
+                        val resumeMs = continueWatching.find { it.movieId == featured.id }?.positionMs ?: 0L
+                        FeaturedBanner(
+                            item = featured,
+                            onPlay = { onPlayVideo(featured.id, featured.title, resumeMs) },
+                            onMoreInfo = { selectedItem = featured }
+                        )
                     }
                 }
 
