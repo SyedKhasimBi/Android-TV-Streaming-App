@@ -9,18 +9,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -42,18 +39,14 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
-import coil.compose.AsyncImage
 import com.example.cinestreamtv.data.local.dao.MyListDao
 import com.example.cinestreamtv.data.local.dao.WatchProgressDao
 import com.example.cinestreamtv.data.local.entity.MyListEntity
@@ -66,6 +59,15 @@ import com.example.cinestreamtv.ui.UiState
 import com.example.cinestreamtv.ui.components.PosterCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableIntStateOf
+import com.example.cinestreamtv.domain.model.Episode
+import com.example.cinestreamtv.domain.model.Genre
+import com.example.cinestreamtv.domain.model.MediaDetail
+import com.example.cinestreamtv.domain.model.SearchFilters
+import com.example.cinestreamtv.ui.components.FeaturedBanner
+import com.example.cinestreamtv.ui.components.LoadingState
+import com.example.cinestreamtv.ui.components.ErrorState
+import com.example.cinestreamtv.ui.components.EmptyState
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -85,6 +87,12 @@ fun HomeScreen(
     var isSearchEditing by remember { mutableStateOf(false) }
     var searchState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
     var selectedItem by remember { mutableStateOf<MediaItem?>(null) }
+    var homeRetryKey by remember { mutableIntStateOf(0) }
+    var showFilters by remember { mutableStateOf(false) }
+    var filters by remember { mutableStateOf(SearchFilters()) }
+    var genresState by remember { mutableStateOf<UiState<List<Genre>>>(UiState.Loading) }
+    var resultsState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var filterRetryKey by remember { mutableIntStateOf(0) }
 
     val myList by myListDao.getMyList(profile.id).collectAsState(initial = emptyList())
     val continueWatching by watchProgressDao.getContinueWatching(profile.id).collectAsState(initial = emptyList())
@@ -103,7 +111,11 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(homeRetryKey) {
+        trendingState = UiState.Loading
+        popularMoviesState = UiState.Loading
+        popularTvState = UiState.Loading
+        trendingWeekState = UiState.Loading
         trendingState = contentRepository.getTrendingToday()
         popularMoviesState = contentRepository.getPopularMovies()
         popularTvState = contentRepository.getPopularTV()
@@ -127,12 +139,25 @@ fun HomeScreen(
         }
     }
 
+    LaunchedEffect(filters.mediaType, filterRetryKey) {
+        genresState = UiState.Loading
+        genresState = contentRepository.getGenres(filters.mediaType)
+    }
+
+    LaunchedEffect(filters, showFilters, filterRetryKey) {
+        if (showFilters) {
+            resultsState = UiState.Loading
+            resultsState = contentRepository.discover(filters)
+        }
+    }
+
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0B0E17))
     ) {
-        if (selectedItem == null) {
+        if (selectedItem == null && !showFilters) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(24.dp),
@@ -209,9 +234,26 @@ fun HomeScreen(
                             }
                         }
 
-                        OutlinedButton(onClick = onSwitchProfile) {
-                            Text(text = "Profile: ${profile.name}")
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedButton(onClick = { showFilters = true }) { Text("Filters") }
+                            OutlinedButton(onClick = onSwitchProfile) {
+                                Text(text = "Profile: ${profile.name}")
+                            }
                         }
+                    }
+                }
+
+                val featured = (trendingState as? UiState.Success)?.data
+                    ?.firstOrNull { !it.backdropUrl.isNullOrBlank() }
+
+                if (featured != null && searchQuery.isBlank()) {
+                    item {
+                        val resumeMs = continueWatching.find { it.movieId == featured.id }?.positionMs ?: 0L
+                        FeaturedBanner(
+                            item = featured,
+                            onPlay = { onPlayVideo(featured.id, featured.title, resumeMs) },
+                            onMoreInfo = { selectedItem = featured }
+                        )
                     }
                 }
 
@@ -220,7 +262,8 @@ fun HomeScreen(
                         MediaRowSection(
                             title = "Search Results for \"$searchQuery\"",
                             state = searchState,
-                            onItemClick = { selectedItem = it }
+                            onItemClick = { selectedItem = it },
+                            onRetry = { homeRetryKey++ }
                         )
                     }
                 }
@@ -251,6 +294,7 @@ fun HomeScreen(
                                     overview = "Saved in ${profile.name}'s watchlist.",
                                     rating = 0.0
                                 )
+
                             }
                         )
                     }
@@ -260,7 +304,8 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Trending Today",
                         state = trendingState,
-                        onItemClick = { selectedItem = it }
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
                     )
                 }
 
@@ -268,7 +313,8 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Trending This Week",
                         state = trendingWeekState,
-                        onItemClick = { selectedItem = it }
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
                     )
                 }
 
@@ -276,7 +322,8 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Popular Movies",
                         state = popularMoviesState,
-                        onItemClick = { selectedItem = it }
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
                     )
                 }
 
@@ -284,81 +331,50 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Popular TV Shows",
                         state = popularTvState,
-                        onItemClick = { selectedItem = it }
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
                     )
                 }
             }
         }
 
+        if (showFilters && selectedItem == null) {
+            FilterScreen(
+                filters = filters,
+                genresState = genresState,
+                resultsState = resultsState,
+                onFiltersChange = { filters = it },
+                onItemClick = { selectedItem = it },
+                onRetry = { filterRetryKey++ },
+                onClose = { showFilters = false }
+            )
+        }
+
         selectedItem?.let { item ->
-            val isInMyList = myList.any { it.movieId == item.id }
             val savedProgress = continueWatching.find { it.movieId == item.id }?.positionMs ?: 0L
-            val playButtonFocusRequester = remember { FocusRequester() }
+            val isInMyList = myList.any { it.movieId == item.id }
 
-            BackHandler {
-                selectedItem = null
+            var detailState by remember(item.id, item.mediaType) {
+                mutableStateOf<UiState<MediaDetail>>(UiState.Loading)
+            }
+            var retryKey by remember(item.id) { mutableIntStateOf(0) }
+
+            LaunchedEffect(item.id, item.mediaType, retryKey) {
+                detailState = UiState.Loading
+                detailState = contentRepository.getMediaDetail(item.id, item.mediaType)
             }
 
-            LaunchedEffect(item) {
-                playButtonFocusRequester.requestFocus()
+            var selectedSeason by remember(item.id) { mutableStateOf<Int?>(null) }
+            var episodesState by remember(item.id) {
+                mutableStateOf<UiState<List<Episode>>>(UiState.Empty)
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF080A12))
-                    .padding(48.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF161B29), RoundedCornerShape(16.dp))
-                        .padding(32.dp),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AsyncImage(
-                        model = item.posterUrl,
-                        contentDescription = item.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(width = 200.dp, height = 300.dp)
-                            .background(Color(0xFF232A3E), RoundedCornerShape(12.dp))
-                    )
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${item.mediaType.name} • Rating: ${String.format("%.1f", item.rating)} / 10",
-                            color = Color(0xFF9E7BFF),
-                            fontSize = 16.sp
-                        )
-                        Text(
-                            text = item.overview.ifBlank { "No description available." },
-                            color = Color(0xFFD0D5E2),
-                            maxLines = 5,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Button(
-                                modifier = Modifier.focusRequester(playButtonFocusRequester),
-                                onClick = {
-                                    selectedItem = null
-                                    onPlayVideo(item.id, item.title, savedProgress)
-                                }
-                            ) {
-                                Text(text = if (savedProgress > 0L) "Resume Play" else "Play Now")
-                            }
+            LaunchedEffect(detailState) {
+                val d = (detailState as? UiState.Success)?.data
+                if (d != null && item.mediaType == MediaType.TV && selectedSeason == null) {
+                    selectedSeason = (d.seasons.firstOrNull { it.number > 0 } ?: d.seasons.firstOrNull())?.number
+                }
+            }
 
                             OutlinedButton(
                                 onClick = {
@@ -382,13 +398,38 @@ fun HomeScreen(
                                 Text(text = if (isInMyList) "✓ In My List" else "+ My List")
                             }
 
-                            OutlinedButton(onClick = { selectedItem = null }) {
-                                Text(text = "Close")
-                            }
+            DetailsScreen(
+                item = item,
+                detailState = detailState,
+                isInMyList = isInMyList,
+                savedProgress = savedProgress,
+                selectedSeason = selectedSeason,
+                episodesState = episodesState,
+                onSeasonSelected = { selectedSeason = it},
+                onPlay = {
+                    selectedItem = null
+                    onPlayVideo(item.id, item.title, savedProgress)
+                },
+                onToggleMyList = {
+                    scope.launch {
+                        if (isInMyList) {
+                            myListDao.removeFromMyList(profile.id, item.id)
+                        } else {
+                            myListDao.addToMyList(
+                                MyListEntity(
+                                    profileId = profile.id,
+                                    movieId = item.id,
+                                    title = item.title,
+                                    posterPath = item.posterUrl
+                                )
+                            )
                         }
                     }
-                }
-            }
+                },
+                onClose = { selectedItem = null },
+                onRetry = { retryKey++ },
+                onItemClick = { selectedItem = it }
+            )
         }
     }
 }
@@ -398,7 +439,8 @@ fun HomeScreen(
 private fun MediaRowSection(
     title: String,
     state: UiState<List<MediaItem>>,
-    onItemClick: (MediaItem) -> Unit
+    onItemClick: (MediaItem) -> Unit,
+    onRetry: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -408,9 +450,9 @@ private fun MediaRowSection(
             fontWeight = FontWeight.SemiBold
         )
         when (state) {
-            is UiState.Loading -> CircularProgressIndicator(color = Color(0xFF7C4DFF))
-            is UiState.Error -> Text(text = state.message, color = Color(0xFFFF6B6B))
-            is UiState.Empty -> Text(text = "No titles available", color = Color.Gray)
+            is UiState.Loading -> LoadingState()
+            is UiState.Error -> ErrorState(message = state.message, onRetry = onRetry)
+            is UiState.Empty -> EmptyState(message = "No titles available")
             is UiState.Success -> {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(state.data, key = { it.id }) { item ->

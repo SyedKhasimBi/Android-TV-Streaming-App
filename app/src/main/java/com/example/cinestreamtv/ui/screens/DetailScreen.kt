@@ -1,0 +1,329 @@
+package com.example.cinestreamtv.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Button
+import androidx.tv.material3.Card
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.Text
+import coil.compose.AsyncImage
+import com.example.cinestreamtv.domain.model.MediaDetail
+import com.example.cinestreamtv.domain.model.MediaItem
+import com.example.cinestreamtv.ui.UiState
+import com.example.cinestreamtv.ui.components.PosterCard
+import com.example.cinestreamtv.ui.theme.Dimension
+import com.example.cinestreamtv.domain.model.Episode
+
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun DetailsScreen(
+    item: MediaItem,
+    detailState: UiState<MediaDetail>,
+    isInMyList: Boolean,
+    savedProgress: Long,
+    onPlay: () -> Unit,
+    onToggleMyList: () -> Unit,
+    onClose: () -> Unit,
+    onRetry: () -> Unit,
+    onItemClick: (MediaItem) -> Unit,
+    selectedSeason: Int?,
+    episodesState: UiState<List<Episode>>,
+    onSeasonSelected: (Int) -> Unit
+) {
+    val playFocus = remember { FocusRequester() }
+    val detail = (detailState as? UiState.Success)?.data
+
+    BackHandler(onBack = onClose)
+    LaunchedEffect(item.id) { runCatching { playFocus.requestFocus() } }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF080A12))
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                horizontal = Dimension.HorizontalPadding,
+                vertical = Dimension.VerticalPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp)
+                ) {
+                    AsyncImage(
+                        model = detail?.posterUrl ?: item.posterUrl,
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(width = 200.dp, height = 300.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF232A3E))
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = detail?.title ?: item.title,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        val meta = listOfNotNull(
+                            (detail?.mediaType ?: item.mediaType).name,
+                            detail?.releaseDate?.take(4),
+                            detail?.runtimeMinutes?.let { "$it min" },
+                            (detail?.rating ?: item.rating)?.let { "★ " + String.format("%.1f", it) }
+                        ).joinToString(" • ")
+                        Text(text = meta, color = Color(0xFF9E7BFF), fontSize = 16.sp)
+
+                        detail?.tagline?.takeIf { it.isNotBlank() }?.let {
+                            Text(text = it, color = Color(0xFFB8BFD2), fontSize = 14.sp)
+                        }
+                        if (!detail?.genres.isNullOrEmpty()) {
+                            Text(
+                                text = detail!!.genres.joinToString(" • ") { it.name },
+                                color = Color(0xFF00BFA5),
+                                fontSize = 14.sp
+                            )
+                        }
+                        Text(
+                            text = (detail?.overview ?: item.overview)
+                                .ifBlank { "No description available." },
+                            color = Color(0xFFD0D5E2),
+                            maxLines = 6,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Button(
+                                onClick = onPlay,
+                                modifier = Modifier.focusRequester(playFocus)
+                            ) {
+                                Text(if (savedProgress > 0L) "Resume Play" else "Play Now")
+                            }
+                            OutlinedButton(onClick = onToggleMyList) {
+                                Text(if (isInMyList) "✓ In My List" else "+ My List")
+                            }
+                            OutlinedButton(onClick = onClose) { Text("Close") }
+                        }
+                    }
+                }
+            }
+
+            when (detailState) {
+                is UiState.Loading -> item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color(0xFF7C4DFF))
+                    }
+                }
+                is UiState.Error -> item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Couldn't load full details", color = Color.White)
+                        Text(detailState.message, color = Color(0xFFFF6B6B))
+                        OutlinedButton(onClick = onRetry) { Text("Retry") }
+                    }
+                }
+                is UiState.Empty -> item {
+                    Text("No extra details available", color = Color.Gray)
+                }
+                is UiState.Success -> {
+                    val d = detailState.data
+
+                    if (d.cast.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    "Cast",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = Color.White
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    items(d.cast.take(20), key = { it.id }) { person ->
+                                        Card(onClick = {}, modifier = Modifier.width(120.dp)) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .background(Color(0xFF161B29))
+                                                    .padding(8.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                AsyncImage(
+                                                    model = person.photoUrl,
+                                                    contentDescription = person.name,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier
+                                                        .size(72.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xFF232A3E))
+                                                )
+                                                Text(
+                                                    person.name,
+                                                    color = Color.White,
+                                                    fontSize = 12.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    person.character,
+                                                    color = Color.Gray,
+                                                    fontSize = 11.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (d.recommendations.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    "Recommendations",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = Color.White
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    items(d.recommendations, key = { it.id }) { rec ->
+                                        PosterCard(
+                                            title = rec.title,
+                                            posterUrl = rec.posterUrl,
+                                            onClick = { onItemClick(rec) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (d.seasons.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    "Seasons",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = Color.White
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    items(d.seasons, key = { it.number }) { season ->
+                                        val label = season.name.ifBlank { "Season ${season.number}" }
+                                        if (season.number == selectedSeason) {
+                                            Button(onClick = { onSeasonSelected(season.number) }) { Text(label) }
+                                        } else {
+                                            OutlinedButton(onClick = { onSeasonSelected(season.number) }) { Text(label) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        when (episodesState) {
+                            is UiState.Loading -> item {
+                                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(color = Color(0xFF7C4DFF))
+                                }
+                            }
+                            is UiState.Error -> item {
+                                Text(episodesState.message, color = Color(0xFFFF6B6B))
+                            }
+                            is UiState.Empty -> item {
+                                Text("No episodes available", color = Color.Gray)
+                            }
+                            is UiState.Success -> {
+                                items(episodesState.data, key = { it.id }) { ep ->
+                                    Card(onClick = onPlay, modifier = Modifier.fillMaxWidth()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(Color(0xFF161B29))
+                                                .padding(12.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            AsyncImage(
+                                                model = ep.stillUrl,
+                                                contentDescription = ep.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(width = 200.dp, height = 112.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(Color(0xFF232A3E))
+                                            )
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Text(
+                                                    "${ep.number}. ${ep.title}",
+                                                    color = Color.White,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                val info = listOfNotNull(
+                                                    ep.airDate,
+                                                    ep.runtimeMinutes?.let { "$it min" }
+                                                ).joinToString(" • ")
+                                                if (info.isNotBlank()) {
+                                                    Text(info, color = Color(0xFF9E7BFF), fontSize = 12.sp)
+                                                }
+                                                Text(
+                                                    ep.overview.ifBlank { "No description available." },
+                                                    color = Color(0xFFD0D5E2),
+                                                    fontSize = 13.sp,
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                }
+            }
+        }
+    }
+}
+
