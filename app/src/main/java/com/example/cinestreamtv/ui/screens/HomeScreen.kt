@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
-import androidx.tv.material3.Card
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
@@ -64,6 +63,7 @@ import com.example.cinestreamtv.domain.model.MediaItem
 import com.example.cinestreamtv.domain.model.MediaType
 import com.example.cinestreamtv.domain.model.Profile
 import com.example.cinestreamtv.ui.UiState
+import com.example.cinestreamtv.ui.components.PosterCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -80,6 +80,7 @@ fun HomeScreen(
     var trendingState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var popularMoviesState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var popularTvState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var trendingWeekState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var searchQuery by remember { mutableStateOf("") }
     var isSearchEditing by remember { mutableStateOf(false) }
     var searchState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
@@ -92,12 +93,13 @@ fun HomeScreen(
     val searchFieldFocusRequester = remember { FocusRequester() }
     val searchButtonFocusRequester = remember { FocusRequester() }
 
-    val posterLookup: Map<Int, String> = remember(trendingState, popularMoviesState, popularTvState, myList) {
+    val posterLookup: Map<Int, String> = remember(trendingState, trendingWeekState, popularMoviesState, popularTvState, myList) {
         buildMap {
             myList.forEach { item -> item.posterPath?.let { put(item.movieId, it) } }
             (trendingState as? UiState.Success)?.data?.forEach { item -> item.posterUrl?.let { put(item.id, it) } }
             (popularMoviesState as? UiState.Success)?.data?.forEach { item -> item.posterUrl?.let { put(item.id, it) } }
             (popularTvState as? UiState.Success)?.data?.forEach { item -> item.posterUrl?.let { put(item.id, it) } }
+            (trendingWeekState as? UiState.Success)?.data?.forEach { item -> item.posterUrl?.let { put(item.id, it) } }
         }
     }
 
@@ -105,6 +107,7 @@ fun HomeScreen(
         trendingState = contentRepository.getTrendingToday()
         popularMoviesState = contentRepository.getPopularMovies()
         popularTvState = contentRepository.getPopularTV()
+        trendingWeekState = contentRepository.getTrendingThisWeek()
     }
 
     LaunchedEffect(searchQuery) {
@@ -263,6 +266,14 @@ fun HomeScreen(
 
                 item {
                     MediaRowSection(
+                        title = "Trending This Week",
+                        state = trendingWeekState,
+                        onItemClick = { selectedItem = it }
+                    )
+                }
+
+                item {
+                    MediaRowSection(
                         title = "Popular Movies",
                         state = popularMoviesState,
                         onItemClick = { selectedItem = it }
@@ -401,35 +412,12 @@ private fun MediaRowSection(
             is UiState.Empty -> Text(text = "No titles available", color = Color.Gray)
             is UiState.Success -> {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(state.data) { item ->
-                        Card(
-                            onClick = { onItemClick(item) },
-                            modifier = Modifier.size(width = 160.dp, height = 250.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color(0xFF161B29))
-                            ) {
-                                AsyncImage(
-                                    model = item.posterUrl,
-                                    contentDescription = item.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(205.dp)
-                                        .background(Color(0xFF232A3E))
-                                )
-                                Text(
-                                    text = item.title,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
+                    items(state.data, key = { it.id }) { item ->
+                        PosterCard(
+                            title = item.title,
+                            posterUrl = item.posterUrl,
+                            onClick = { onItemClick(item) }
+                        )
                     }
                 }
             }
@@ -452,45 +440,13 @@ private fun ContinueWatchingRow(
             fontWeight = FontWeight.SemiBold
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            items(items) { progress ->
-                Card(
-                    onClick = { onResumeClick(progress) },
-                    modifier = Modifier.size(width = 160.dp, height = 265.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0xFF1D2436))
-                    ) {
-                        AsyncImage(
-                            model = posterLookup[progress.movieId],
-                            contentDescription = progress.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .background(Color(0xFF232A3E))
-                        )
-                        Column(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = progress.title,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "Resume from ${progress.positionMs / 1000}s",
-                                color = Color(0xFF00BFA5),
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                }
+            items(items, key = { it.movieId }) { progress ->
+                PosterCard(
+                    title = progress.title,
+                    posterUrl = posterLookup[progress.movieId],
+                    subtitle = "Resume from ${progress.positionMs / 1000}s",
+                    onClick = { onResumeClick(progress) }
+                )
             }
         }
     }
@@ -510,35 +466,12 @@ private fun MyListRow(
             fontWeight = FontWeight.SemiBold
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            items(items) { item ->
-                Card(
-                    onClick = { onItemClick(item) },
-                    modifier = Modifier.size(width = 160.dp, height = 250.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0xFF161B29))
-                    ) {
-                        AsyncImage(
-                            model = item.posterPath,
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(205.dp)
-                                .background(Color(0xFF232A3E))
-                        )
-                        Text(
-                            text = item.title,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                        )
-                    }
-                }
+            items(items, key = { it.movieId }) { item ->
+                PosterCard(
+                    title = item.title,
+                    posterUrl = item.posterPath,
+                    onClick = { onItemClick(item) }
+                )
             }
         }
     }

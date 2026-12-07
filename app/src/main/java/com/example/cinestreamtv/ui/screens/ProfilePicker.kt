@@ -1,17 +1,20 @@
 package com.example.cinestreamtv.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -26,19 +29,34 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
-import com.example.cinestreamtv.data.local.RoomProfileRepository
 import com.example.cinestreamtv.domain.model.Profile
+import com.example.cinestreamtv.data.local.RoomProfileRepository
 import com.example.cinestreamtv.ui.UiState
 import kotlinx.coroutines.launch
+
+// Looks live here so they are easy to change (move into the theme later).
+private val ScreenBackground = Color(0xFF0B0E17)
+private val CardBackground = Color(0xFF161B29)
+private val Accent = Color(0xFF7C4DFF)
+private val AvatarColors = listOf(
+    Color(0xFF7C4DFF),
+    Color(0xFF00BFA5),
+    Color(0xFFFF6D00),
+    Color(0xFF2979FF)
+)
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -50,35 +68,34 @@ fun ProfilePicker(
     var showAddForm by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     var selectedAvatar by remember { mutableIntStateOf(0) }
+    var formError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    val avatarColors = listOf(
-        Color(0xFF7C4DFF),
-        Color(0xFF00BFA5),
-        Color(0xFFFF6D00),
-        Color(0xFF2979FF)
-    )
+    val firstProfileFocus = remember { FocusRequester() }
+    val nameFieldFocus = remember { FocusRequester() }
 
     suspend fun loadProfiles() {
         profilesState = UiState.Loading
         val result = profileRepository.getAllProfiles()
-        if (result is UiState.Empty) {
-            profileRepository.addProfile("Rahul", 0)
-            profileRepository.addProfile("Guest", 1)
-            profilesState = profileRepository.getAllProfiles()
-        } else {
-            profilesState = result
-        }
+        profilesState = result
+        // First launch: no profiles yet, so go straight to creating one.
+        if (result is UiState.Empty) showAddForm = true
     }
 
-    LaunchedEffect(Unit) {
-        loadProfiles()
+    LaunchedEffect(Unit) { loadProfiles() }
+
+    // Initial focus: name field when the form is open, otherwise the first profile.
+    LaunchedEffect(profilesState, showAddForm) {
+        runCatching {
+            if (showAddForm) nameFieldFocus.requestFocus()
+            else if (profilesState is UiState.Success) firstProfileFocus.requestFocus()
+        }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0E17)),
+            .background(ScreenBackground),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -86,7 +103,7 @@ fun ProfilePicker(
             modifier = Modifier.padding(32.dp)
         ) {
             Text(
-                text = "Who's Watching?",
+                text = if (showAddForm) "Create a Profile" else "Who's Watching?",
                 style = MaterialTheme.typography.displaySmall,
                 color = Color.White,
                 fontWeight = FontWeight.Bold
@@ -94,49 +111,59 @@ fun ProfilePicker(
             Spacer(modifier = Modifier.height(32.dp))
 
             when (val state = profilesState) {
-                is UiState.Loading -> CircularProgressIndicator(color = Color(0xFF7C4DFF))
+                is UiState.Loading -> CircularProgressIndicator(color = Accent)
                 is UiState.Error -> Text(text = state.message, color = Color.Red)
-                is UiState.Empty -> Text(text = "No profiles found", color = Color.Gray)
+                is UiState.Empty -> Text(
+                    text = "Create your first profile to get started",
+                    color = Color.Gray
+                )
                 is UiState.Success -> {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp)
-                    ) {
-                        items(state.data) { profile ->
-                            Card(
-                                onClick = { onProfileSelected(profile) },
-                                modifier = Modifier.size(width = 160.dp, height = 200.dp)
-                            ) {
-                                Column(
+                    if (!showAddForm) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(24.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp)
+                        ) {
+                            itemsIndexed(state.data, key = { _, p -> p.id }) { index, profile ->
+                                Card(
+                                    onClick = { onProfileSelected(profile) },
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color(0xFF161B29))
-                                        .padding(16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
+                                        .size(width = 160.dp, height = 200.dp)
+                                        .then(
+                                            if (index == 0) Modifier.focusRequester(firstProfileFocus)
+                                            else Modifier
+                                        )
                                 ) {
-                                    Box(
+                                    Column(
                                         modifier = Modifier
-                                            .size(84.dp)
-                                            .background(
-                                                avatarColors[profile.avatarId % avatarColors.size],
-                                                CircleShape
-                                            ),
-                                        contentAlignment = Alignment.Center
+                                            .fillMaxSize()
+                                            .background(CardBackground)
+                                            .padding(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
                                     ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(84.dp)
+                                                .background(
+                                                    AvatarColors[profile.avatarId % AvatarColors.size],
+                                                    CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = profile.name.take(1).uppercase(),
+                                                fontSize = 32.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(16.dp))
                                         Text(
-                                            text = profile.name.take(1).uppercase(),
-                                            fontSize = 32.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            text = profile.name,
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.titleMedium
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = profile.name,
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
                                 }
                             }
                         }
@@ -147,7 +174,10 @@ fun ProfilePicker(
             Spacer(modifier = Modifier.height(32.dp))
 
             if (!showAddForm) {
-                Button(onClick = { showAddForm = true }) {
+                Button(onClick = {
+                    formError = null
+                    showAddForm = true
+                }) {
                     Text(text = "+ Add Profile")
                 }
             } else {
@@ -157,29 +187,88 @@ fun ProfilePicker(
                         onValueChange = { newName = it },
                         singleLine = true,
                         placeholder = { Text("Enter profile name", color = Color.Gray) },
+                        modifier = Modifier.focusRequester(nameFieldFocus),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White
                         )
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = {
-                            if (newName.isNotBlank()) {
-                                scope.launch {
-                                    profileRepository.addProfile(
-                                        newName.trim(),
-                                        (selectedAvatar + 1) % avatarColors.size
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(text = "Choose an avatar", color = Color.White)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        AvatarColors.forEachIndexed { index, color ->
+                            val isChosen = index == selectedAvatar
+                            Box(
+                                modifier = Modifier
+                                    .border(
+                                        width = 3.dp,
+                                        color = if (isChosen) Color.White else Color.Transparent,
+                                        shape = CircleShape
                                     )
-                                    selectedAvatar++
-                                    newName = ""
-                                    showAddForm = false
-                                    loadProfiles()
+                                    .padding(4.dp)
+                            ) {
+                                Card(
+                                    onClick = { selectedAvatar = index },
+                                    modifier = Modifier.size(56.dp),
+                                    shape = CardDefaults.shape(CircleShape)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(color)
+                                    )
                                 }
                             }
                         }
-                    ) {
-                        Text(text = "Save Profile")
+                    }
+
+                    formError?.let {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(text = it, color = Color(0xFFFF6B6B))
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Button(
+                            onClick = {
+                                val name = newName.trim()
+                                val existing = (profilesState as? UiState.Success)?.data.orEmpty()
+                                if (name.isBlank()) {
+                                    formError = "Please enter a name"
+                                } else if (existing.any { it.name.equals(name, ignoreCase = true) }) {
+                                    formError = "That name is already used"
+                                } else {
+                                    scope.launch {
+                                        when (val result = profileRepository.addProfile(name, selectedAvatar)) {
+                                            is UiState.Success<*> -> {
+                                                newName = ""
+                                                formError = null
+                                                showAddForm = false
+                                                loadProfiles()
+                                            }
+                                            is UiState.Error -> formError = result.message
+                                            else -> formError = "Could not save the profile"
+                                        }
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(text = "Save Profile")
+                        }
+
+                        // Only offer Cancel when there is a profile to go back to.
+                        if (profilesState is UiState.Success) {
+                            OutlinedButton(onClick = {
+                                formError = null
+                                newName = ""
+                                showAddForm = false
+                            }) {
+                                Text(text = "Cancel")
+                            }
+                        }
                     }
                 }
             }
