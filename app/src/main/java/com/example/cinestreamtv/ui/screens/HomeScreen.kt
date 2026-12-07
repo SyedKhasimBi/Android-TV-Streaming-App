@@ -245,7 +245,7 @@ fun HomeScreen(
                                 selectedItem = MediaItem(
                                     id = saved.movieId,
                                     title = saved.title,
-                                    mediaType = MediaType.MOVIE,
+                                    mediaType = if (saved.mediaType == "TV") MediaType.TV else MediaType.MOVIE,
                                     posterUrl = saved.posterPath,
                                     backdropUrl = saved.posterPath,
                                     overview = "Saved in ${profile.name}'s watchlist.",
@@ -371,7 +371,8 @@ fun HomeScreen(
                                                     profileId = profile.id,
                                                     movieId = item.id,
                                                     title = item.title,
-                                                    posterPath = item.posterUrl
+                                                    posterPath = item.posterUrl,
+                                                    mediaType = item.mediaType.name
                                                 )
                                             )
                                         }

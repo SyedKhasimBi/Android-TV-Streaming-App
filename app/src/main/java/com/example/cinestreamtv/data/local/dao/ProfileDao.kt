@@ -12,4 +12,7 @@ interface ProfileDao {
 
     @Insert
     suspend fun insertProfile(profile: ProfileEntity): Long
+
+    @Query("DELETE FROM profiles WHERE id = :id")
+    suspend fun deleteProfileById(id: Int)
 }

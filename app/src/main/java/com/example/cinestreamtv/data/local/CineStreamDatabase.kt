@@ -13,7 +13,7 @@ import com.example.cinestreamtv.data.local.entity.WatchProgressEntity
 
 @Database(
     entities = [ProfileEntity::class, MyListEntity::class, WatchProgressEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class CineStreamDatabase : RoomDatabase() {
@@ -31,7 +31,9 @@ abstract class CineStreamDatabase : RoomDatabase() {
                     context.applicationContext,
                     CineStreamDatabase::class.java,
                     "cinestream_db"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }
