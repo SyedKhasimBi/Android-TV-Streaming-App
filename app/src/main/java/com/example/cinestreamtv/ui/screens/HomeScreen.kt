@@ -80,6 +80,7 @@ fun HomeScreen(
     var trendingState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var popularMoviesState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var popularTvState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var trendingWeekState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var searchQuery by remember { mutableStateOf("") }
     var isSearchEditing by remember { mutableStateOf(false) }
     var searchState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
@@ -92,12 +93,13 @@ fun HomeScreen(
     val searchFieldFocusRequester = remember { FocusRequester() }
     val searchButtonFocusRequester = remember { FocusRequester() }
 
-    val posterLookup: Map<Int, String> = remember(trendingState, popularMoviesState, popularTvState, myList) {
+    val posterLookup: Map<Int, String> = remember(trendingState, trendingWeekState, popularMoviesState, popularTvState, myList) {
         buildMap {
             myList.forEach { item -> item.posterPath?.let { put(item.movieId, it) } }
             (trendingState as? UiState.Success)?.data?.forEach { item -> item.posterUrl?.let { put(item.id, it) } }
             (popularMoviesState as? UiState.Success)?.data?.forEach { item -> item.posterUrl?.let { put(item.id, it) } }
             (popularTvState as? UiState.Success)?.data?.forEach { item -> item.posterUrl?.let { put(item.id, it) } }
+            (trendingWeekState as? UiState.Success)?.data?.forEach { item -> item.posterUrl?.let { put(item.id, it) } }
         }
     }
 
@@ -105,6 +107,7 @@ fun HomeScreen(
         trendingState = contentRepository.getTrendingToday()
         popularMoviesState = contentRepository.getPopularMovies()
         popularTvState = contentRepository.getPopularTV()
+        trendingWeekState = contentRepository.getTrendingThisWeek()
     }
 
     LaunchedEffect(searchQuery) {
@@ -257,6 +260,14 @@ fun HomeScreen(
                     MediaRowSection(
                         title = "Trending Today",
                         state = trendingState,
+                        onItemClick = { selectedItem = it }
+                    )
+                }
+
+                item {
+                    MediaRowSection(
+                        title = "Trending This Week",
+                        state = trendingWeekState,
                         onItemClick = { selectedItem = it }
                     )
                 }
