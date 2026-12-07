@@ -11,6 +11,7 @@ import com.example.cinestreamtv.domain.model.Season
 import com.example.cinestreamtv.domain.model.SortOption
 import com.example.cinestreamtv.domain.repository.ContentRepository
 import com.example.cinestreamtv.ui.UiState
+import java.io.IOException
 
 class TmdbContentRepository(
     private val apiService: TmdbApiService = RetrofitClient.apiService,
@@ -18,7 +19,7 @@ class TmdbContentRepository(
 ) : ContentRepository {
 
     companion object {
-        private const val IMAGE_BASE_URL = "https://image.tmdb.org/t/p/"
+        private const val IMAGE_BASE_URL = "https://tmdb.org"
         private const val POSTER_SIZE = "w500"
         private const val BACKDROP_SIZE = "w780"
         private const val PROFILE_SIZE = "w185"
@@ -29,6 +30,15 @@ class TmdbContentRepository(
         if (path.isNullOrBlank()) return null
         val normalizedPath = if (path.startsWith("/")) path else "/$path"
         return "$IMAGE_BASE_URL$size$normalizedPath"
+    }
+
+    private fun mapError(e: Exception): UiState.Error {
+        val message = if (e is IOException) {
+            "Couldn't reach the server. Check your connection."
+        } else {
+            "Something went wrong. Please try again."
+        }
+        return UiState.Error(message)
     }
 
     private fun TmdbMovie.toMediaItem(defaultType: MediaType = MediaType.MOVIE): MediaItem {
@@ -54,7 +64,7 @@ class TmdbContentRepository(
             val items = response.results.map { it.toMediaItem(MediaType.MOVIE) }
             if (items.isEmpty()) UiState.Empty else UiState.Success(items)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Failed to load popular movies")
+            mapError(e)
         }
     }
 
@@ -64,7 +74,7 @@ class TmdbContentRepository(
             val items = response.results.map { it.toMediaItem(MediaType.TV) }
             if (items.isEmpty()) UiState.Empty else UiState.Success(items)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Failed to load popular TV shows")
+            mapError(e)
         }
     }
 
@@ -74,7 +84,7 @@ class TmdbContentRepository(
             val items = response.results.map { it.toMediaItem() }
             if (items.isEmpty()) UiState.Empty else UiState.Success(items)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Failed to load weekly trending")
+            mapError(e)
         }
     }
 
@@ -84,7 +94,57 @@ class TmdbContentRepository(
             val items = response.results.map { it.toMediaItem() }
             if (items.isEmpty()) UiState.Empty else UiState.Success(items)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Failed to load today's trending")
+            mapError(e)
+        }
+    }
+
+    override suspend fun getTopRated(): UiState<List<MediaItem>> {
+        return try {
+            val response = apiService.getTopRatedMovies(apiKey)
+            val items = response.results.map { it.toMediaItem(MediaType.MOVIE) }
+            if (items.isEmpty()) UiState.Empty else UiState.Success(items)
+        } catch (e: Exception) {
+            mapError(e)
+        }
+    }
+
+    override suspend fun getUpcomingMovies(): UiState<List<MediaItem>> {
+        return try {
+            val response = apiService.getUpcomingMovies(apiKey)
+            val items = response.results.map { it.toMediaItem(MediaType.MOVIE) }
+            if (items.isEmpty()) UiState.Empty else UiState.Success(items)
+        } catch (e: Exception) {
+            mapError(e)
+        }
+    }
+
+    override suspend fun getAiringTodayTV(): UiState<List<MediaItem>> {
+        return try {
+            val response = apiService.getAiringTodayTvShows(apiKey)
+            val items = response.results.map { it.toMediaItem(MediaType.TV) }
+            if (items.isEmpty()) UiState.Empty else UiState.Success(items)
+        } catch (e: Exception) {
+            mapError(e)
+        }
+    }
+
+    override suspend fun getOngoingTV(): UiState<List<MediaItem>> {
+        return try {
+            val response = apiService.getOngoingTvShows(apiKey)
+            val items = response.results.map { it.toMediaItem(MediaType.TV) }
+            if (items.isEmpty()) UiState.Empty else UiState.Success(items)
+        } catch (e: Exception) {
+            mapError(e)
+        }
+    }
+
+    override suspend fun getLatestMovies(): UiState<List<MediaItem>> {
+        return try {
+            val response = apiService.getNowPlayingMovies(apiKey)
+            val items = response.results.map { it.toMediaItem(MediaType.MOVIE) }
+            if (items.isEmpty()) UiState.Empty else UiState.Success(items)
+        } catch (e: Exception) {
+            mapError(e)
         }
     }
 
@@ -97,7 +157,7 @@ class TmdbContentRepository(
                 .map { it.toMediaItem() }
             if (items.isEmpty()) UiState.Empty else UiState.Success(items)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Search failed")
+            mapError(e)
         }
     }
 
@@ -111,7 +171,7 @@ class TmdbContentRepository(
             val genres = response.genres.map { Genre(id = it.id, name = it.name) }
             if (genres.isEmpty()) UiState.Empty else UiState.Success(genres)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Failed to load genres")
+            mapError(e)
         }
     }
 
@@ -145,7 +205,7 @@ class TmdbContentRepository(
             val items = response.results.map { it.toMediaItem(filters.mediaType) }
             if (items.isEmpty()) UiState.Empty else UiState.Success(items)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Failed to discover content")
+            mapError(e)
         }
     }
 
@@ -198,7 +258,7 @@ class TmdbContentRepository(
             )
             UiState.Success(detail)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Failed to load media details")
+            mapError(e)
         }
     }
 
@@ -218,11 +278,23 @@ class TmdbContentRepository(
             }
             if (episodes.isEmpty()) UiState.Empty else UiState.Success(episodes)
         } catch (e: Exception) {
-            UiState.Error(e.message ?: "Failed to load episodes")
+            mapError(e)
         }
     }
 }
+       
+           
 
+   
+            
+       
+                
+            
+                    
+
+            
+                     
+  
     
 
     
