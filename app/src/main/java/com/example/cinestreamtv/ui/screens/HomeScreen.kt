@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -62,7 +61,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableIntStateOf
 import com.example.cinestreamtv.domain.model.Episode
+import com.example.cinestreamtv.domain.model.Genre
 import com.example.cinestreamtv.domain.model.MediaDetail
+import com.example.cinestreamtv.domain.model.SearchFilters
 import com.example.cinestreamtv.ui.components.FeaturedBanner
 import com.example.cinestreamtv.ui.components.LoadingState
 import com.example.cinestreamtv.ui.components.ErrorState
@@ -76,7 +77,6 @@ fun HomeScreen(
     myListDao: MyListDao,
     watchProgressDao: WatchProgressDao,
     onSwitchProfile: () -> Unit,
-    onRetry: () -> Unit,
     onPlayVideo: (movieId: Int, title: String, startPositionMs: Long) -> Unit
 ) {
     var trendingState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
@@ -88,6 +88,11 @@ fun HomeScreen(
     var searchState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
     var selectedItem by remember { mutableStateOf<MediaItem?>(null) }
     var homeRetryKey by remember { mutableIntStateOf(0) }
+    var showFilters by remember { mutableStateOf(false) }
+    var filters by remember { mutableStateOf(SearchFilters()) }
+    var genresState by remember { mutableStateOf<UiState<List<Genre>>>(UiState.Loading) }
+    var resultsState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var filterRetryKey by remember { mutableIntStateOf(0) }
 
     val myList by myListDao.getMyList(profile.id).collectAsState(initial = emptyList())
     val continueWatching by watchProgressDao.getContinueWatching(profile.id).collectAsState(initial = emptyList())
@@ -106,7 +111,7 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(homeRetryKey) {
         trendingState = UiState.Loading
         popularMoviesState = UiState.Loading
         popularTvState = UiState.Loading
@@ -134,12 +139,25 @@ fun HomeScreen(
         }
     }
 
+    LaunchedEffect(filters.mediaType, filterRetryKey) {
+        genresState = UiState.Loading
+        genresState = contentRepository.getGenres(filters.mediaType)
+    }
+
+    LaunchedEffect(filters, showFilters, filterRetryKey) {
+        if (showFilters) {
+            resultsState = UiState.Loading
+            resultsState = contentRepository.discover(filters)
+        }
+    }
+
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0B0E17))
     ) {
-        if (selectedItem == null) {
+        if (selectedItem == null && !showFilters) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(24.dp),
@@ -216,8 +234,11 @@ fun HomeScreen(
                             }
                         }
 
-                        OutlinedButton(onClick = onSwitchProfile) {
-                            Text(text = "Profile: ${profile.name}")
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedButton(onClick = { showFilters = true }) { Text("Filters") }
+                            OutlinedButton(onClick = onSwitchProfile) {
+                                Text(text = "Profile: ${profile.name}")
+                            }
                         }
                     }
                 }
@@ -273,6 +294,7 @@ fun HomeScreen(
                                     overview = "Saved in ${profile.name}'s watchlist.",
                                     rating = 0.0
                                 )
+
                             }
                         )
                     }
@@ -314,6 +336,18 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+
+        if (showFilters && selectedItem == null) {
+            FilterScreen(
+                filters = filters,
+                genresState = genresState,
+                resultsState = resultsState,
+                onFiltersChange = { filters = it },
+                onItemClick = { selectedItem = it },
+                onRetry = { filterRetryKey++ },
+                onClose = { showFilters = false }
+            )
         }
 
         selectedItem?.let { item ->
