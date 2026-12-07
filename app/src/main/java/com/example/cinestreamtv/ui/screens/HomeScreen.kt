@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -42,18 +40,14 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
-import coil.compose.AsyncImage
 import com.example.cinestreamtv.data.local.dao.MyListDao
 import com.example.cinestreamtv.data.local.dao.WatchProgressDao
 import com.example.cinestreamtv.data.local.entity.MyListEntity
@@ -291,103 +285,35 @@ fun HomeScreen(
         }
 
         selectedItem?.let { item ->
-            val isInMyList = myList.any { it.movieId == item.id }
             val savedProgress = continueWatching.find { it.movieId == item.id }?.positionMs ?: 0L
-            val playButtonFocusRequester = remember { FocusRequester() }
+            val isInMyList = myList.any { it.movieId == item.id }
 
-            BackHandler {
-                selectedItem = null
-            }
-
-            LaunchedEffect(item) {
-                playButtonFocusRequester.requestFocus()
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF080A12))
-                    .padding(48.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF161B29), RoundedCornerShape(16.dp))
-                        .padding(32.dp),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AsyncImage(
-                        model = item.posterUrl,
-                        contentDescription = item.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(width = 200.dp, height = 300.dp)
-                            .background(Color(0xFF232A3E), RoundedCornerShape(12.dp))
-                    )
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${item.mediaType.name} • Rating: ${String.format("%.1f", item.rating)} / 10",
-                            color = Color(0xFF9E7BFF),
-                            fontSize = 16.sp
-                        )
-                        Text(
-                            text = item.overview.ifBlank { "No description available." },
-                            color = Color(0xFFD0D5E2),
-                            maxLines = 5,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Button(
-                                modifier = Modifier.focusRequester(playButtonFocusRequester),
-                                onClick = {
-                                    selectedItem = null
-                                    onPlayVideo(item.id, item.title, savedProgress)
-                                }
-                            ) {
-                                Text(text = if (savedProgress > 0L) "Resume Play" else "Play Now")
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    scope.launch {
-                                        if (isInMyList) {
-                                            myListDao.removeFromMyList(profile.id, item.id)
-                                        } else {
-                                            myListDao.addToMyList(
-                                                MyListEntity(
-                                                    profileId = profile.id,
-                                                    movieId = item.id,
-                                                    title = item.title,
-                                                    posterPath = item.posterUrl
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-                            ) {
-                                Text(text = if (isInMyList) "✓ In My List" else "+ My List")
-                            }
-
-                            OutlinedButton(onClick = { selectedItem = null }) {
-                                Text(text = "Close")
-                            }
+            DetailsScreen(
+                item = item,
+                isInMyList = isInMyList,
+                savedProgress = savedProgress,
+                onPlay = {
+                    selectedItem = null
+                    onPlayVideo(item.id, item.title, savedProgress)
+                },
+                onToggleMyList = {
+                    scope.launch {
+                        if (isInMyList) {
+                            myListDao.removeFromMyList(profile.id, item.id)
+                        } else {
+                            myListDao.addToMyList(
+                                MyListEntity(
+                                    profileId = profile.id,
+                                    movieId = item.id,
+                                    title = item.title,
+                                    posterPath = item.posterUrl
+                                )
+                            )
                         }
                     }
-                }
-            }
+                },
+                onClose = { selectedItem = null }
+            )
         }
     }
 }
