@@ -26,6 +26,31 @@ interface TmdbApiService {
         @Query("api_key") apiKey: String
     ): TmdbResponse
 
+    @GET("movie/top_rated")
+    suspend fun getTopRatedMovies(
+        @Query("api_key") apiKey: String
+    ): TmdbResponse
+
+    @GET("movie/upcoming")
+    suspend fun getUpcomingMovies(
+        @Query("api_key") apiKey: String
+    ): TmdbResponse
+
+    @GET("tv/airing_today")
+    suspend fun getAiringTodayTvShows(
+        @Query("api_key") apiKey: String
+    ): TmdbResponse
+
+    @GET("tv/on_the_air")
+    suspend fun getOngoingTvShows(
+        @Query("api_key") apiKey: String
+    ): TmdbResponse
+
+    @GET("movie/now_playing")
+    suspend fun getNowPlayingMovies(
+        @Query("api_key") apiKey: String
+    ): TmdbResponse
+
     @GET("search/multi")
     suspend fun searchMulti(
         @Query("api_key") apiKey: String,
@@ -81,3 +106,6 @@ interface TmdbApiService {
         @Query("api_key") apiKey: String
     ): TmdbSeasonDetailResponse
 }
+  
+       
+   
