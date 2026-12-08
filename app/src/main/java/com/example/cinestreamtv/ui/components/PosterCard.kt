@@ -18,6 +18,7 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import android.util.Log
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -41,6 +42,7 @@ fun PosterCard(
                 model = posterUrl,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
+                onError = { Log.d("IMG", "failed: $posterUrl -> ${it.result.throwable}") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(205.dp)

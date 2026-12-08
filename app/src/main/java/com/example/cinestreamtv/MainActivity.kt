@@ -30,9 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val imageLoader = ImageLoader.Builder(this)
-            .okHttpClient { RetrofitClient.okHttpClient }
-            .build()
+        val imageLoader = ImageLoader.Builder(this).build()
         Coil.setImageLoader(imageLoader)
 
         val database = CineStreamDatabase.getDatabase(applicationContext)
