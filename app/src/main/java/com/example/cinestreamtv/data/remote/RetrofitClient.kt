@@ -10,7 +10,7 @@ object RetrofitClient {
     private const val BASE_URL = "https://api.themoviedb.org/3/"
     val API_KEY: String = BuildConfig.TMDB_API_KEY
 
-    private val okHttpClient: OkHttpClient by lazy {
+     val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .callTimeout(20, TimeUnit.SECONDS)
             .build()
