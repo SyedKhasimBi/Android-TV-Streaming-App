@@ -19,7 +19,7 @@ class TmdbContentRepository(
 ) : ContentRepository {
 
     companion object {
-        private const val IMAGE_BASE_URL = "https://image.tmdb.org/t/p/"
+        private const val IMAGE_BASE_URL = "https://image.tmdb.org/t/p"
         private const val POSTER_SIZE = "w500"
         private const val BACKDROP_SIZE = "w780"
         private const val PROFILE_SIZE = "w185"

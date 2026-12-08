@@ -68,7 +68,6 @@ import com.example.cinestreamtv.ui.components.FeaturedBanner
 import com.example.cinestreamtv.ui.components.LoadingState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.EmptyState
-import kotlinx.coroutines.coroutineScope
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -94,11 +93,6 @@ fun HomeScreen(
     var genresState by remember { mutableStateOf<UiState<List<Genre>>>(UiState.Loading) }
     var resultsState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var filterRetryKey by remember { mutableIntStateOf(0) }
-    var latestMoviesState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
-    var airingTodayState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
-    var ongoingTvState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
-    var topRatedState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
-    var upcomingState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
 
     val myList by myListDao.getMyList(profile.id).collectAsState(initial = emptyList())
     val continueWatching by watchProgressDao.getContinueWatching(profile.id).collectAsState(initial = emptyList())
@@ -119,26 +113,13 @@ fun HomeScreen(
 
     LaunchedEffect(homeRetryKey) {
         trendingState = UiState.Loading
-        trendingWeekState = UiState.Loading
         popularMoviesState = UiState.Loading
         popularTvState = UiState.Loading
-        latestMoviesState = UiState.Loading
-        airingTodayState = UiState.Loading
-        ongoingTvState = UiState.Loading
-        topRatedState = UiState.Loading
-        upcomingState = UiState.Loading
-
-        coroutineScope {
-            launch { trendingState = contentRepository.getTrendingToday() }
-            launch { trendingWeekState = contentRepository.getTrendingThisWeek() }
-            launch { popularMoviesState = contentRepository.getPopularMovies() }
-            launch { popularTvState = contentRepository.getPopularTV() }
-            launch { latestMoviesState = contentRepository.getLatestMovies() }
-            launch { airingTodayState = contentRepository.getAiringTodayTV() }
-            launch { ongoingTvState = contentRepository.getOngoingTV() }
-            launch { topRatedState = contentRepository.getTopRated() }
-            launch { upcomingState = contentRepository.getUpcomingMovies() }
-        }
+        trendingWeekState = UiState.Loading
+        trendingState = contentRepository.getTrendingToday()
+        popularMoviesState = contentRepository.getPopularMovies()
+        popularTvState = contentRepository.getPopularTV()
+        trendingWeekState = contentRepository.getTrendingThisWeek()
     }
 
     LaunchedEffect(searchQuery) {
@@ -354,53 +335,6 @@ fun HomeScreen(
                         onRetry = { homeRetryKey++ }
                     )
                 }
-
-                item {
-                    MediaRowSection(
-                        title = "Latest Movies",
-                        state = latestMoviesState,
-                        onItemClick = { selectedItem = it },
-                        onRetry = { homeRetryKey++ }
-                    )
-                }
-
-                item {
-                    MediaRowSection(
-                        title = "Airing Movies",
-                        state = airingTodayState,
-                        onItemClick = { selectedItem = it },
-                        onRetry = { homeRetryKey++ }
-                    )
-                }
-
-                item {
-                    MediaRowSection(
-                        title = "Ongoing Shows",
-                        state = ongoingTvState,
-                        onItemClick = { selectedItem = it },
-                        onRetry = { homeRetryKey++ }
-                    )
-                }
-
-                item {
-                    MediaRowSection(
-                        title = "Top Rated",
-                        state = topRatedState,
-                        onItemClick = { selectedItem = it },
-                        onRetry = { homeRetryKey++ }
-                    )
-                }
-
-                item {
-                    MediaRowSection(
-                        title = "Upcoming Movies",
-                        state = upcomingState,
-                        onItemClick = { selectedItem = it },
-                        onRetry = { homeRetryKey++ }
-                    )
-                }
-
-
             }
         }
 
@@ -433,12 +367,6 @@ fun HomeScreen(
             var selectedSeason by remember(item.id) { mutableStateOf<Int?>(null) }
             var episodesState by remember(item.id) {
                 mutableStateOf<UiState<List<Episode>>>(UiState.Empty)
-            }
-
-            LaunchedEffect(item.id, selectedSeason) {
-                val season = selectedSeason ?: return@LaunchedEffect
-                episodesState = UiState.Loading
-                episodesState = contentRepository.getSeasonEpisodes(item.id, season)
             }
 
             LaunchedEffect(detailState) {
