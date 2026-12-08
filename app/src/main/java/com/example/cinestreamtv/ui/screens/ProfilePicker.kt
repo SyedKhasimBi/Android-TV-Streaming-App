@@ -49,8 +49,8 @@ import com.example.cinestreamtv.ui.components.EmptyState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.LoadingState
 import kotlinx.coroutines.launch
+import androidx.activity.compose.BackHandler
 
-// Looks live here so they are easy to change (move into the theme later).
 private val ScreenBackground = Color(0xFF0B0E17)
 private val CardBackground = Color(0xFF161B29)
 private val Accent = Color(0xFF7C4DFF)
@@ -72,6 +72,8 @@ fun ProfilePicker(
     var newName by remember { mutableStateOf("") }
     var selectedAvatar by remember { mutableIntStateOf(0) }
     var formError by remember { mutableStateOf<String?>(null) }
+    var manageMode by remember { mutableStateOf(false) }
+    var profileToDelete by remember { mutableStateOf<Profile?>(null) }
     val scope = rememberCoroutineScope()
 
     val firstProfileFocus = remember { FocusRequester() }
@@ -128,45 +130,64 @@ fun ProfilePicker(
                             contentPadding = PaddingValues(horizontal = 16.dp)
                         ) {
                             itemsIndexed(state.data, key = { _, p -> p.id }) { index, profile ->
-                                Card(
-                                    onClick = { onProfileSelected(profile) },
-                                    modifier = Modifier
-                                        .size(width = 160.dp, height = 200.dp)
-                                        .then(
-                                            if (index == 0) Modifier.focusRequester(firstProfileFocus)
-                                            else Modifier
-                                        )
-                                ) {
-                                    Column(
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Card(
+                                        onClick = {
+                                            if (manageMode) {
+                                                formError = null
+                                                profileToDelete = profile
+                                            } else {
+                                                onProfileSelected(profile)
+                                            }
+                                        },
                                         modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(CardBackground)
-                                            .padding(16.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
+                                            .size(width = 160.dp, height = 200.dp)
+                                            .then(
+                                                if (index == 0) Modifier.focusRequester(firstProfileFocus)
+                                                else Modifier
+                                            )
                                     ) {
-                                        Box(
+                                        Column(
                                             modifier = Modifier
-                                                .size(84.dp)
-                                                .background(
-                                                    AvatarColors[profile.avatarId % AvatarColors.size],
-                                                    CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
+                                                .fillMaxSize()
+                                                .background(CardBackground)
+                                                .padding(16.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
                                         ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(84.dp)
+                                                    .background(
+                                                        AvatarColors[profile.avatarId % AvatarColors.size],
+                                                        CircleShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = profile.name.take(1).uppercase(),
+                                                    fontSize = 32.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(16.dp))
                                             Text(
-                                                text = profile.name.take(1).uppercase(),
-                                                fontSize = 32.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color.White
+                                                text = profile.name,
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.titleMedium
                                             )
                                         }
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        Text(
-                                            text = profile.name,
-                                            color = Color.White,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
+                                    }
+
+                                    if (manageMode) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        OutlinedButton(onClick = {
+                                            formError = null
+                                            profileToDelete = profile
+                                        }) {
+                                            Text("Delete")
+                                        }
                                     }
                                 }
                             }
@@ -175,14 +196,49 @@ fun ProfilePicker(
                 }
             }
 
+            profileToDelete?.let { p ->
+                BackHandler { profileToDelete = null }
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Delete ${p.name}? This also removes their list and progress.",
+                    color = Color.White
+                )
+                formError?.let { Text(text = it, color = Color(0xFFFF6B6B)) }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Button(onClick = {
+                        scope.launch {
+                            when (val r = profileRepository.deleteProfile(p.id)) {
+                                is UiState.Error -> formError = r.message
+                                else -> {
+                                    profileToDelete = null
+                                    manageMode = false
+                                    formError = null
+                                    loadProfiles()
+                                }
+                            }
+                        }
+                    }) { Text("Delete") }
+                    OutlinedButton(onClick = { profileToDelete = null }) { Text("Cancel") }
+                }
+            }
+
             Spacer(modifier = Modifier.height(32.dp))
 
             if (!showAddForm) {
-                Button(onClick = {
-                    formError = null
-                    showAddForm = true
-                }) {
-                    Text(text = "+ Add Profile")
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Button(onClick = {
+                        formError = null
+                        manageMode = false
+                        showAddForm = true
+                    }) {
+                        Text(text = "+ Add Profile")
+                    }
+                    if (profilesState is UiState.Success) {
+                        OutlinedButton(onClick = { manageMode = !manageMode }) {
+                            Text(text = if (manageMode) "Done" else "Manage Profiles")
+                        }
+                    }
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -278,3 +334,4 @@ fun ProfilePicker(
         }
     }
 }
+
