@@ -1,11 +1,14 @@
 package com.example.cinestreamtv.player
 
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,12 +29,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.ui.PlayerView
-import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Text
 import com.example.cinestreamtv.data.local.dao.WatchProgressDao
-import com.example.cinestreamtv.ui.components.ErrorState
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun CineStreamPlayerScreen(
     videoUrl: String,
@@ -45,24 +44,23 @@ fun CineStreamPlayerScreen(
 ) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
-    val errorMessage = playerViewModel.errorMessage
+    val currentPlayer = playerViewModel.exoPlayer
 
-    LaunchedEffect(videoUrl) {
+    LaunchedEffect(movieId, videoUrl, startPositionMs) {
         playerViewModel.startPlayer(context, videoUrl, startPositionMs)
-        runCatching { focusRequester.requestFocus() }
+        focusRequester.requestFocus()
     }
 
-    // Save first, then stop: saving reads the position from the player.
     DisposableEffect(Unit) {
         onDispose {
+            playerViewModel.pausePlayer()
             playerViewModel.saveWatchProgress(watchProgressDao, profileId, movieId, movieTitle)
-            playerViewModel.stopPlayer()
         }
     }
 
     BackHandler {
+        playerViewModel.pausePlayer()
         playerViewModel.saveWatchProgress(watchProgressDao, profileId, movieId, movieTitle)
-        playerViewModel.stopPlayer()
         onBack()
     }
 
@@ -73,19 +71,18 @@ fun CineStreamPlayerScreen(
             .focusRequester(focusRequester)
             .focusable()
             .onKeyEvent { event ->
-                // While an error is showing, let the Retry button handle the keys.
-                if (errorMessage == null && event.type == KeyEventType.KeyUp) {
+                if (event.type == KeyEventType.KeyUp) {
                     when (event.key) {
                         Key.DirectionCenter, Key.Enter -> {
                             playerViewModel.togglePlayPause()
                             true
                         }
                         Key.DirectionRight -> {
-                            playerViewModel.seekBy(PlayerViewModel.SEEK_STEP_MS)
+                            playerViewModel.seekBy(10_000L)
                             true
                         }
                         Key.DirectionLeft -> {
-                            playerViewModel.seekBy(-PlayerViewModel.SEEK_STEP_MS)
+                            playerViewModel.seekBy(-10_000L)
                             true
                         }
                         else -> false
@@ -96,12 +93,18 @@ fun CineStreamPlayerScreen(
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    player = playerViewModel.exoPlayer
+                    layoutParams = FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
                     useController = true
+                    player = currentPlayer
                 }
             },
             update = { view ->
-                view.player = playerViewModel.exoPlayer
+                if (view.player !== currentPlayer) {
+                    view.player = currentPlayer
+                }
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -114,14 +117,5 @@ fun CineStreamPlayerScreen(
                 .align(Alignment.TopStart)
                 .padding(24.dp)
         )
-
-        errorMessage?.let { message ->
-            ErrorState(
-                message = message,
-                onRetry = { playerViewModel.retry(context, videoUrl, startPositionMs) },
-                requestFocus = true,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
     }
 }
