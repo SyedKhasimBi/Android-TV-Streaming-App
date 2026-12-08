@@ -60,6 +60,7 @@ import com.example.cinestreamtv.ui.components.PosterCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import com.example.cinestreamtv.domain.model.Episode
 import com.example.cinestreamtv.domain.model.Genre
 import com.example.cinestreamtv.domain.model.MediaDetail
@@ -68,6 +69,7 @@ import com.example.cinestreamtv.ui.components.FeaturedBanner
 import com.example.cinestreamtv.ui.components.LoadingState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.EmptyState
+import com.example.cinestreamtv.ui.components.GenreCard
 import kotlinx.coroutines.coroutineScope
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -99,6 +101,8 @@ fun HomeScreen(
     var ongoingTvState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var topRatedState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var upcomingState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var homeGenres by remember { mutableStateOf<List<Genre>>(emptyList()) }
+    val genreImages = remember { mutableStateMapOf<Int, String?>() }
 
     val myList by myListDao.getMyList(profile.id).collectAsState(initial = emptyList())
     val continueWatching by watchProgressDao.getContinueWatching(profile.id).collectAsState(initial = emptyList())
@@ -167,6 +171,22 @@ fun HomeScreen(
         if (showFilters) {
             resultsState = UiState.Loading
             resultsState = contentRepository.discover(filters)
+        }
+    }
+    LaunchedEffect(homeRetryKey) {
+        val genres = (contentRepository.getGenres(MediaType.MOVIE) as? UiState.Success)
+            ?.data.orEmpty().take(8)
+        homeGenres = genres
+        coroutineScope {
+            genres.forEach { genre ->
+                launch {
+                    val result = contentRepository.discover(
+                        SearchFilters(mediaType = MediaType.MOVIE, genreId = genre.id)
+                    )
+                    genreImages[genre.id] = (result as? UiState.Success)?.data
+                        ?.firstOrNull { !it.backdropUrl.isNullOrBlank() }?.backdropUrl
+                }
+            }
         }
     }
 
@@ -398,6 +418,34 @@ fun HomeScreen(
                         onItemClick = { selectedItem = it },
                         onRetry = { homeRetryKey++ }
                     )
+                }
+
+                if (homeGenres.isNotEmpty() && searchQuery.isBlank()) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                text = "Browse by Genre",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                items(homeGenres, key = { it.id }) { genre ->
+                                    GenreCard(
+                                        name = genre.name,
+                                        imageUrl = genreImages[genre.id],
+                                        onClick = {
+                                            filters = SearchFilters(
+                                                mediaType = MediaType.MOVIE,
+                                                genreId = genre.id
+                                            )
+                                            showFilters = true
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
 
