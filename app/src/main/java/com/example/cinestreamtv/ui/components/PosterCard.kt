@@ -42,7 +42,6 @@ fun PosterCard(
                 model = posterUrl,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
-                onError = { Log.d("IMG", "failed: $posterUrl -> ${it.result.throwable}") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(205.dp)

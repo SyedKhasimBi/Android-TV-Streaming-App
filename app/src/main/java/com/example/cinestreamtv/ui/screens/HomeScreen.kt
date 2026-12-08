@@ -104,6 +104,7 @@ fun HomeScreen(
     var homeGenres by remember { mutableStateOf<List<Genre>>(emptyList()) }
     val genreImages = remember { mutableStateMapOf<Int, String?>() }
 
+
     val myList by myListDao.getMyList(profile.id).collectAsState(initial = emptyList())
     val continueWatching by watchProgressDao.getContinueWatching(profile.id).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
