@@ -1,5 +1,7 @@
 package com.example.cinestreamtv.player
 
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -42,19 +44,22 @@ fun CineStreamPlayerScreen(
 ) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
+    val currentPlayer = playerViewModel.exoPlayer
 
-    LaunchedEffect(videoUrl) {
+    LaunchedEffect(movieId, videoUrl, startPositionMs) {
         playerViewModel.startPlayer(context, videoUrl, startPositionMs)
         focusRequester.requestFocus()
     }
 
     DisposableEffect(Unit) {
         onDispose {
+            playerViewModel.pausePlayer()
             playerViewModel.saveWatchProgress(watchProgressDao, profileId, movieId, movieTitle)
         }
     }
 
     BackHandler {
+        playerViewModel.pausePlayer()
         playerViewModel.saveWatchProgress(watchProgressDao, profileId, movieId, movieTitle)
         onBack()
     }
@@ -88,12 +93,18 @@ fun CineStreamPlayerScreen(
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    player = playerViewModel.exoPlayer
+                    layoutParams = FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
                     useController = true
+                    player = currentPlayer
                 }
             },
             update = { view ->
-                view.player = playerViewModel.exoPlayer
+                if (view.player !== currentPlayer) {
+                    view.player = currentPlayer
+                }
             },
             modifier = Modifier.fillMaxSize()
         )

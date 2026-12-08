@@ -1,6 +1,9 @@
 package com.example.cinestreamtv.player
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
@@ -11,20 +14,28 @@ import kotlinx.coroutines.launch
 
 class PlayerViewModel : ViewModel() {
 
-    var exoPlayer: ExoPlayer? = null
+    var exoPlayer by mutableStateOf<ExoPlayer?>(null)
         private set
 
     fun startPlayer(context: Context, videoUrl: String, startPositionMs: Long = 0L) {
-        if (exoPlayer == null) {
-            exoPlayer = ExoPlayer.Builder(context).build().apply {
-                setMediaItem(MediaItem.fromUri(videoUrl))
-                prepare()
-                if (startPositionMs > 0L) {
-                    seekTo(startPositionMs)
-                }
-                playWhenReady = true
-            }
+        val player = exoPlayer ?: ExoPlayer.Builder(context.applicationContext).build().also {
+            exoPlayer = it
         }
+
+        player.apply {
+            stop()
+            clearMediaItems()
+            setMediaItem(MediaItem.fromUri(videoUrl))
+            prepare()
+            if (startPositionMs > 0L) {
+                seekTo(startPositionMs)
+            }
+            playWhenReady = true
+        }
+    }
+
+    fun pausePlayer() {
+        exoPlayer?.pause()
     }
 
     fun togglePlayPause() {
