@@ -70,6 +70,8 @@ import com.example.cinestreamtv.ui.components.LoadingState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.EmptyState
 import com.example.cinestreamtv.ui.components.GenreCard
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -111,6 +113,16 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val searchFieldFocusRequester = remember { FocusRequester() }
     val searchButtonFocusRequester = remember { FocusRequester() }
+
+    var recommendationsState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
+
+    val seeds: List<Pair<Int, MediaType?>> =
+        (myList.map { it.movieId to (if (it.mediaType == "TV") MediaType.TV else MediaType.MOVIE) } +
+                continueWatching.map { it.movieId to null })   // progress rows have no media type
+            .distinctBy { it.first }
+            .takeLast(5)
+
+    val seedKey = seeds.joinToString(",") { it.first.toString() }
 
     val posterLookup: Map<Int, String> = remember(trendingState, trendingWeekState, popularMoviesState, popularTvState, myList) {
         buildMap {
@@ -189,6 +201,49 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    LaunchedEffect(seedKey, homeRetryKey) {
+        if (seeds.isEmpty()) {
+            recommendationsState = UiState.Empty
+            return@LaunchedEffect
+        }
+        recommendationsState = UiState.Loading
+        val known = seeds.map { it.first }.toSet()
+
+        val lists = coroutineScope {
+            seeds.map { (id, type) ->
+                async {
+                    val result = when {
+                        type != null -> contentRepository.getMediaDetail(id, type)
+                        else -> {
+                            val asMovie = contentRepository.getMediaDetail(id, MediaType.MOVIE)
+                            if (asMovie is UiState.Success) asMovie
+                            else contentRepository.getMediaDetail(id, MediaType.TV)
+                        }
+                    }
+                    (result as? UiState.Success)?.data?.recommendations.orEmpty()
+                }
+            }.awaitAll()
+        }
+
+        val counts = lists.flatten().groupingBy { it.id }.eachCount()
+        val maxLen = lists.maxOfOrNull { it.size } ?: 0
+        val seen = mutableSetOf<Int>()
+        val interleaved = mutableListOf<MediaItem>()
+
+        for (i in 0 until maxLen) {
+            for (list in lists) {
+                val item = list.getOrNull(i) ?: continue
+                if (item.id !in known && seen.add(item.id)) interleaved.add(item)
+            }
+        }
+
+        val ranked = interleaved
+            .sortedByDescending { counts[it.id] ?: 0 }
+            .take(20)
+
+        recommendationsState = if (ranked.isEmpty()) UiState.Empty else UiState.Success(ranked)
     }
 
 
@@ -340,6 +395,18 @@ fun HomeScreen(
                     }
                 }
 
+                val recommended = (recommendationsState as? UiState.Success)?.data.orEmpty()
+
+                if (recommended.isNotEmpty() && searchQuery.isBlank()) {
+                    item {
+                        MediaRowSection(
+                            title = "Recommended for you",
+                            state = recommendationsState,
+                            onItemClick = { selectedItem = it },
+                            onRetry = { homeRetryKey++ }
+                        )
+                    }
+                }
                 item {
                     MediaRowSection(
                         title = "Trending Today",
