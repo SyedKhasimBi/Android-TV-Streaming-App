@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,27 +54,25 @@ import com.example.cinestreamtv.data.local.dao.WatchProgressDao
 import com.example.cinestreamtv.data.local.entity.MyListEntity
 import com.example.cinestreamtv.data.local.entity.WatchProgressEntity
 import com.example.cinestreamtv.data.remote.TmdbContentRepository
-import com.example.cinestreamtv.domain.model.MediaItem
-import com.example.cinestreamtv.domain.model.MediaType
-import com.example.cinestreamtv.domain.model.Profile
-import com.example.cinestreamtv.ui.UiState
-import com.example.cinestreamtv.ui.components.PosterCard
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import com.example.cinestreamtv.domain.model.Episode
 import com.example.cinestreamtv.domain.model.Genre
 import com.example.cinestreamtv.domain.model.MediaDetail
+import com.example.cinestreamtv.domain.model.MediaItem
+import com.example.cinestreamtv.domain.model.MediaType
+import com.example.cinestreamtv.domain.model.Profile
 import com.example.cinestreamtv.domain.model.SearchFilters
-import com.example.cinestreamtv.ui.components.FeaturedBanner
-import com.example.cinestreamtv.ui.components.LoadingState
-import com.example.cinestreamtv.ui.components.ErrorState
+import com.example.cinestreamtv.ui.UiState
 import com.example.cinestreamtv.ui.components.EmptyState
+import com.example.cinestreamtv.ui.components.ErrorState
+import com.example.cinestreamtv.ui.components.FeaturedBanner
 import com.example.cinestreamtv.ui.components.GenreCard
+import com.example.cinestreamtv.ui.components.LoadingState
+import com.example.cinestreamtv.ui.components.PosterCard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -106,7 +106,6 @@ fun HomeScreen(
     var homeGenres by remember { mutableStateOf<List<Genre>>(emptyList()) }
     val genreImages = remember { mutableStateMapOf<Int, String?>() }
 
-
     val myList by myListDao.getMyList(profile.id).collectAsState(initial = emptyList())
     val continueWatching by watchProgressDao.getContinueWatching(profile.id).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
@@ -118,7 +117,7 @@ fun HomeScreen(
 
     val seeds: List<Pair<Int, MediaType?>> =
         (myList.map { it.movieId to (if (it.mediaType == "TV") MediaType.TV else MediaType.MOVIE) } +
-                continueWatching.map { it.movieId to null })   // progress rows have no media type
+                continueWatching.map { it.movieId to null })
             .distinctBy { it.first }
             .takeLast(5)
 
@@ -186,6 +185,7 @@ fun HomeScreen(
             resultsState = contentRepository.discover(filters)
         }
     }
+
     LaunchedEffect(homeRetryKey) {
         val genres = (contentRepository.getGenres(MediaType.MOVIE) as? UiState.Success)
             ?.data.orEmpty().take(8)
@@ -246,7 +246,6 @@ fun HomeScreen(
         recommendationsState = if (ranked.isEmpty()) UiState.Empty else UiState.Success(ranked)
     }
 
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -255,12 +254,14 @@ fun HomeScreen(
         if (selectedItem == null && !showFilters) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(24.dp),
+                contentPadding = PaddingValues(vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -344,11 +345,13 @@ fun HomeScreen(
                 if (featured != null && searchQuery.isBlank()) {
                     item {
                         val resumeMs = continueWatching.find { it.movieId == featured.id }?.positionMs ?: 0L
-                        FeaturedBanner(
-                            item = featured,
-                            onPlay = { onPlayVideo(featured.id, featured.title, resumeMs) },
-                            onMoreInfo = { selectedItem = featured }
-                        )
+                        Box(modifier = Modifier.padding(horizontal = 24.dp)) {
+                            FeaturedBanner(
+                                item = featured,
+                                onPlay = { onPlayVideo(featured.id, featured.title, resumeMs) },
+                                onMoreInfo = { selectedItem = featured }
+                            )
+                        }
                     }
                 }
 
@@ -389,7 +392,6 @@ fun HomeScreen(
                                     overview = "Saved in ${profile.name}'s watchlist.",
                                     rating = 0.0
                                 )
-
                             }
                         )
                     }
@@ -407,6 +409,7 @@ fun HomeScreen(
                         )
                     }
                 }
+
                 item {
                     MediaRowSection(
                         title = "Trending Today",
@@ -495,9 +498,13 @@ fun HomeScreen(
                                 text = "Browse by Genre",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = Color.White,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 24.dp)
                             )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
                                 items(homeGenres, key = { it.id }) { genre ->
                                     GenreCard(
                                         name = genre.name,
@@ -515,8 +522,6 @@ fun HomeScreen(
                         }
                     }
                 }
-
-
             }
         }
 
@@ -564,28 +569,6 @@ fun HomeScreen(
                 }
             }
 
-                            OutlinedButton(
-                                onClick = {
-                                    scope.launch {
-                                        if (isInMyList) {
-                                            myListDao.removeFromMyList(profile.id, item.id)
-                                        } else {
-                                            myListDao.addToMyList(
-                                                MyListEntity(
-                                                    profileId = profile.id,
-                                                    movieId = item.id,
-                                                    title = item.title,
-                                                    posterPath = item.posterUrl,
-                                                    mediaType = item.mediaType.name
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-                            ) {
-                                Text(text = if (isInMyList) "✓ In My List" else "+ My List")
-                            }
-
             DetailsScreen(
                 item = item,
                 detailState = detailState,
@@ -593,7 +576,7 @@ fun HomeScreen(
                 savedProgress = savedProgress,
                 selectedSeason = selectedSeason,
                 episodesState = episodesState,
-                onSeasonSelected = { selectedSeason = it},
+                onSeasonSelected = { selectedSeason = it },
                 onPlay = {
                     selectedItem = null
                     onPlayVideo(item.id, item.title, savedProgress)
@@ -608,7 +591,8 @@ fun HomeScreen(
                                     profileId = profile.id,
                                     movieId = item.id,
                                     title = item.title,
-                                    posterPath = item.posterUrl
+                                    posterPath = item.posterUrl,
+                                    mediaType = item.mediaType.name
                                 )
                             )
                         }
@@ -635,14 +619,22 @@ private fun MediaRowSection(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = Color.White,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 24.dp)
         )
         when (state) {
-            is UiState.Loading -> LoadingState()
-            is UiState.Error -> ErrorState(message = state.message, onRetry = onRetry)
-            is UiState.Empty -> EmptyState(message = "No titles available")
+            is UiState.Loading -> Box(Modifier.padding(horizontal = 24.dp)) { LoadingState() }
+            is UiState.Error -> Box(Modifier.padding(horizontal = 24.dp)) {
+                ErrorState(message = state.message, onRetry = onRetry)
+            }
+            is UiState.Empty -> Box(Modifier.padding(horizontal = 24.dp)) {
+                EmptyState(message = "No titles available")
+            }
             is UiState.Success -> {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     items(state.data, key = { it.id }) { item ->
                         PosterCard(
                             title = item.title,
@@ -668,9 +660,13 @@ private fun ContinueWatchingRow(
             text = "Continue Watching",
             style = MaterialTheme.typography.titleLarge,
             color = Color.White,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 24.dp)
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             items(items, key = { it.movieId }) { progress ->
                 PosterCard(
                     title = progress.title,
@@ -694,9 +690,13 @@ private fun MyListRow(
             text = "My List",
             style = MaterialTheme.typography.titleLarge,
             color = Color.White,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 24.dp)
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             items(items, key = { it.movieId }) { item ->
                 PosterCard(
                     title = item.title,

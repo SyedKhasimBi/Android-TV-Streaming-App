@@ -1,6 +1,6 @@
 package com.example.cinestreamtv.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -29,10 +30,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
@@ -42,18 +52,17 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
-import com.example.cinestreamtv.domain.model.Profile
 import com.example.cinestreamtv.data.local.RoomProfileRepository
+import com.example.cinestreamtv.domain.model.Profile
 import com.example.cinestreamtv.ui.UiState
 import com.example.cinestreamtv.ui.components.EmptyState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.LoadingState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.activity.compose.BackHandler
 
 private val ScreenBackground = Color(0xFF0B0E17)
 private val CardBackground = Color(0xFF161B29)
-private val Accent = Color(0xFF7C4DFF)
 private val AvatarColors = listOf(
     Color(0xFF7C4DFF),
     Color(0xFF00BFA5),
@@ -72,12 +81,16 @@ fun ProfilePicker(
     var newName by remember { mutableStateOf("") }
     var selectedAvatar by remember { mutableIntStateOf(0) }
     var formError by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
     var manageMode by remember { mutableStateOf(false) }
     var profileToDelete by remember { mutableStateOf<Profile?>(null) }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     val firstProfileFocus = remember { FocusRequester() }
     val nameFieldFocus = remember { FocusRequester() }
+    val saveButtonFocus = remember { FocusRequester() }
 
     suspend fun loadProfiles() {
         profilesState = UiState.Loading
@@ -86,12 +99,46 @@ fun ProfilePicker(
         if (result is UiState.Empty) showAddForm = true
     }
 
+    fun submitProfile() {
+        if (isSaving) return
+        val name = newName.trim()
+        val existing = (profilesState as? UiState.Success)?.data.orEmpty()
+        if (name.isBlank()) {
+            formError = "Please enter a name"
+            return
+        }
+        if (existing.any { it.name.equals(name, ignoreCase = true) }) {
+            formError = "That name is already used"
+            return
+        }
+
+        scope.launch {
+            isSaving = true
+            formError = null
+            keyboardController?.hide()
+            when (val result = profileRepository.addProfile(name, selectedAvatar)) {
+                is UiState.Success<*> -> {
+                    newName = ""
+                    showAddForm = false
+                    loadProfiles()
+                }
+                is UiState.Error -> formError = result.message
+                else -> formError = "Could not save the profile"
+            }
+            isSaving = false
+        }
+    }
+
     LaunchedEffect(Unit) { loadProfiles() }
 
     LaunchedEffect(profilesState, showAddForm) {
+        delay(100)
         runCatching {
-            if (showAddForm) nameFieldFocus.requestFocus()
-            else if (profilesState is UiState.Success) firstProfileFocus.requestFocus()
+            if (showAddForm) {
+                nameFieldFocus.requestFocus()
+            } else if (profilesState is UiState.Success) {
+                firstProfileFocus.requestFocus()
+            }
         }
     }
 
@@ -244,10 +291,28 @@ fun ProfilePicker(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     OutlinedTextField(
                         value = newName,
-                        onValueChange = { newName = it },
+                        onValueChange = {
+                            newName = it
+                            if (formError != null) formError = null
+                        },
                         singleLine = true,
                         placeholder = { Text("Enter profile name", color = Color.Gray) },
-                        modifier = Modifier.focusRequester(nameFieldFocus),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                keyboardController?.hide()
+                                saveButtonFocus.requestFocus()
+                            }
+                        ),
+                        modifier = Modifier
+                            .focusRequester(nameFieldFocus)
+                            .onPreviewKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) {
+                                    keyboardController?.hide()
+                                    focusManager.moveFocus(FocusDirection.Down)
+                                    true
+                                } else false
+                            },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White
@@ -293,38 +358,22 @@ fun ProfilePicker(
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Button(
-                            onClick = {
-                                val name = newName.trim()
-                                val existing = (profilesState as? UiState.Success)?.data.orEmpty()
-                                if (name.isBlank()) {
-                                    formError = "Please enter a name"
-                                } else if (existing.any { it.name.equals(name, ignoreCase = true) }) {
-                                    formError = "That name is already used"
-                                } else {
-                                    scope.launch {
-                                        when (val result = profileRepository.addProfile(name, selectedAvatar)) {
-                                            is UiState.Success<*> -> {
-                                                newName = ""
-                                                formError = null
-                                                showAddForm = false
-                                                loadProfiles()
-                                            }
-                                            is UiState.Error -> formError = result.message
-                                            else -> formError = "Could not save the profile"
-                                        }
-                                    }
-                                }
-                            }
+                            onClick = { submitProfile() },
+                            enabled = !isSaving,
+                            modifier = Modifier.focusRequester(saveButtonFocus)
                         ) {
-                            Text(text = "Save Profile")
+                            Text(text = if (isSaving) "Saving..." else "Save Profile")
                         }
 
                         if (profilesState is UiState.Success) {
-                            OutlinedButton(onClick = {
-                                formError = null
-                                newName = ""
-                                showAddForm = false
-                            }) {
+                            OutlinedButton(
+                                onClick = {
+                                    formError = null
+                                    newName = ""
+                                    showAddForm = false
+                                },
+                                enabled = !isSaving
+                            ) {
                                 Text(text = "Cancel")
                             }
                         }
@@ -334,4 +383,3 @@ fun ProfilePicker(
         }
     }
 }
-
