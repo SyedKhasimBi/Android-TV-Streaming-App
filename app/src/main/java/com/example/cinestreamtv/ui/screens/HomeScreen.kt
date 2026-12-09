@@ -60,6 +60,7 @@ import com.example.cinestreamtv.ui.components.PosterCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import com.example.cinestreamtv.domain.model.Episode
 import com.example.cinestreamtv.domain.model.Genre
 import com.example.cinestreamtv.domain.model.MediaDetail
@@ -68,6 +69,10 @@ import com.example.cinestreamtv.ui.components.FeaturedBanner
 import com.example.cinestreamtv.ui.components.LoadingState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.EmptyState
+import com.example.cinestreamtv.ui.components.GenreCard
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -93,6 +98,14 @@ fun HomeScreen(
     var genresState by remember { mutableStateOf<UiState<List<Genre>>>(UiState.Loading) }
     var resultsState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
     var filterRetryKey by remember { mutableIntStateOf(0) }
+    var latestMoviesState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var airingTodayState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var ongoingTvState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var topRatedState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var upcomingState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Loading) }
+    var homeGenres by remember { mutableStateOf<List<Genre>>(emptyList()) }
+    val genreImages = remember { mutableStateMapOf<Int, String?>() }
+
 
     val myList by myListDao.getMyList(profile.id).collectAsState(initial = emptyList())
     val continueWatching by watchProgressDao.getContinueWatching(profile.id).collectAsState(initial = emptyList())
@@ -100,6 +113,16 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val searchFieldFocusRequester = remember { FocusRequester() }
     val searchButtonFocusRequester = remember { FocusRequester() }
+
+    var recommendationsState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
+
+    val seeds: List<Pair<Int, MediaType?>> =
+        (myList.map { it.movieId to (if (it.mediaType == "TV") MediaType.TV else MediaType.MOVIE) } +
+                continueWatching.map { it.movieId to null })   // progress rows have no media type
+            .distinctBy { it.first }
+            .takeLast(5)
+
+    val seedKey = seeds.joinToString(",") { it.first.toString() }
 
     val posterLookup: Map<Int, String> = remember(trendingState, trendingWeekState, popularMoviesState, popularTvState, myList) {
         buildMap {
@@ -113,13 +136,26 @@ fun HomeScreen(
 
     LaunchedEffect(homeRetryKey) {
         trendingState = UiState.Loading
+        trendingWeekState = UiState.Loading
         popularMoviesState = UiState.Loading
         popularTvState = UiState.Loading
-        trendingWeekState = UiState.Loading
-        trendingState = contentRepository.getTrendingToday()
-        popularMoviesState = contentRepository.getPopularMovies()
-        popularTvState = contentRepository.getPopularTV()
-        trendingWeekState = contentRepository.getTrendingThisWeek()
+        latestMoviesState = UiState.Loading
+        airingTodayState = UiState.Loading
+        ongoingTvState = UiState.Loading
+        topRatedState = UiState.Loading
+        upcomingState = UiState.Loading
+
+        coroutineScope {
+            launch { trendingState = contentRepository.getTrendingToday() }
+            launch { trendingWeekState = contentRepository.getTrendingThisWeek() }
+            launch { popularMoviesState = contentRepository.getPopularMovies() }
+            launch { popularTvState = contentRepository.getPopularTV() }
+            launch { latestMoviesState = contentRepository.getLatestMovies() }
+            launch { airingTodayState = contentRepository.getAiringTodayTV() }
+            launch { ongoingTvState = contentRepository.getOngoingTV() }
+            launch { topRatedState = contentRepository.getTopRated() }
+            launch { upcomingState = contentRepository.getUpcomingMovies() }
+        }
     }
 
     LaunchedEffect(searchQuery) {
@@ -149,6 +185,65 @@ fun HomeScreen(
             resultsState = UiState.Loading
             resultsState = contentRepository.discover(filters)
         }
+    }
+    LaunchedEffect(homeRetryKey) {
+        val genres = (contentRepository.getGenres(MediaType.MOVIE) as? UiState.Success)
+            ?.data.orEmpty().take(8)
+        homeGenres = genres
+        coroutineScope {
+            genres.forEach { genre ->
+                launch {
+                    val result = contentRepository.discover(
+                        SearchFilters(mediaType = MediaType.MOVIE, genreId = genre.id)
+                    )
+                    genreImages[genre.id] = (result as? UiState.Success)?.data
+                        ?.firstOrNull { !it.backdropUrl.isNullOrBlank() }?.backdropUrl
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(seedKey, homeRetryKey) {
+        if (seeds.isEmpty()) {
+            recommendationsState = UiState.Empty
+            return@LaunchedEffect
+        }
+        recommendationsState = UiState.Loading
+        val known = seeds.map { it.first }.toSet()
+
+        val lists = coroutineScope {
+            seeds.map { (id, type) ->
+                async {
+                    val result = when {
+                        type != null -> contentRepository.getMediaDetail(id, type)
+                        else -> {
+                            val asMovie = contentRepository.getMediaDetail(id, MediaType.MOVIE)
+                            if (asMovie is UiState.Success) asMovie
+                            else contentRepository.getMediaDetail(id, MediaType.TV)
+                        }
+                    }
+                    (result as? UiState.Success)?.data?.recommendations.orEmpty()
+                }
+            }.awaitAll()
+        }
+
+        val counts = lists.flatten().groupingBy { it.id }.eachCount()
+        val maxLen = lists.maxOfOrNull { it.size } ?: 0
+        val seen = mutableSetOf<Int>()
+        val interleaved = mutableListOf<MediaItem>()
+
+        for (i in 0 until maxLen) {
+            for (list in lists) {
+                val item = list.getOrNull(i) ?: continue
+                if (item.id !in known && seen.add(item.id)) interleaved.add(item)
+            }
+        }
+
+        val ranked = interleaved
+            .sortedByDescending { counts[it.id] ?: 0 }
+            .take(20)
+
+        recommendationsState = if (ranked.isEmpty()) UiState.Empty else UiState.Success(ranked)
     }
 
 
@@ -300,6 +395,18 @@ fun HomeScreen(
                     }
                 }
 
+                val recommended = (recommendationsState as? UiState.Success)?.data.orEmpty()
+
+                if (recommended.isNotEmpty() && searchQuery.isBlank()) {
+                    item {
+                        MediaRowSection(
+                            title = "Recommended for you",
+                            state = recommendationsState,
+                            onItemClick = { selectedItem = it },
+                            onRetry = { homeRetryKey++ }
+                        )
+                    }
+                }
                 item {
                     MediaRowSection(
                         title = "Trending Today",
@@ -335,6 +442,81 @@ fun HomeScreen(
                         onRetry = { homeRetryKey++ }
                     )
                 }
+
+                item {
+                    MediaRowSection(
+                        title = "Latest Movies",
+                        state = latestMoviesState,
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
+                    )
+                }
+
+                item {
+                    MediaRowSection(
+                        title = "Airing Movies",
+                        state = airingTodayState,
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
+                    )
+                }
+
+                item {
+                    MediaRowSection(
+                        title = "Ongoing Shows",
+                        state = ongoingTvState,
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
+                    )
+                }
+
+                item {
+                    MediaRowSection(
+                        title = "Top Rated",
+                        state = topRatedState,
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
+                    )
+                }
+
+                item {
+                    MediaRowSection(
+                        title = "Upcoming Movies",
+                        state = upcomingState,
+                        onItemClick = { selectedItem = it },
+                        onRetry = { homeRetryKey++ }
+                    )
+                }
+
+                if (homeGenres.isNotEmpty() && searchQuery.isBlank()) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                text = "Browse by Genre",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                items(homeGenres, key = { it.id }) { genre ->
+                                    GenreCard(
+                                        name = genre.name,
+                                        imageUrl = genreImages[genre.id],
+                                        onClick = {
+                                            filters = SearchFilters(
+                                                mediaType = MediaType.MOVIE,
+                                                genreId = genre.id
+                                            )
+                                            showFilters = true
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+
             }
         }
 
@@ -367,6 +549,12 @@ fun HomeScreen(
             var selectedSeason by remember(item.id) { mutableStateOf<Int?>(null) }
             var episodesState by remember(item.id) {
                 mutableStateOf<UiState<List<Episode>>>(UiState.Empty)
+            }
+
+            LaunchedEffect(item.id, selectedSeason) {
+                val season = selectedSeason ?: return@LaunchedEffect
+                episodesState = UiState.Loading
+                episodesState = contentRepository.getSeasonEpisodes(item.id, season)
             }
 
             LaunchedEffect(detailState) {

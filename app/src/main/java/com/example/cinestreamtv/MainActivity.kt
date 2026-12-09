@@ -37,9 +37,9 @@ class MainActivity : ComponentActivity() {
 
         val database = CineStreamDatabase.getDatabase(applicationContext)
         val profileRepository = RoomProfileRepository(
-            profileDao = database.profileDao(),
-            myListDao = database.myListDao(),
-            watchProgressDao = database.watchProgressDao()
+            database.profileDao(),
+            database.myListDao(),
+            database.watchProgressDao()
         )
         val contentRepository = TmdbContentRepository()
         val sampleStreamUrl = "https://samplelib.com/mp4/sample-30s.mp4"
