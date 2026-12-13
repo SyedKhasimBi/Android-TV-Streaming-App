@@ -39,7 +39,11 @@ import com.example.cinestreamtv.ui.components.EmptyState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.LoadingState
 import com.example.cinestreamtv.ui.components.PosterCard
+import com.example.cinestreamtv.ui.theme.AppBackground
 import com.example.cinestreamtv.ui.theme.Dimension
+import com.example.cinestreamtv.ui.theme.AppAccent
+import com.example.cinestreamtv.ui.theme.AppSurfaceVariant
+import com.example.cinestreamtv.ui.theme.TextPrimary
 
 private val RatingOptions = listOf<Pair<Double?, String>>(
     null to "Any", 6.0 to "6+", 7.0 to "7+", 8.0 to "8+"
@@ -70,7 +74,7 @@ fun FilterScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0E17))
+            .background(AppBackground)
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -89,7 +93,7 @@ fun FilterScreen(
                     Text(
                         "Browse & Filter",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White
+                        color = TextPrimary
                     )
                     OutlinedButton(onClick = onClose) { Text("Close") }
                 }
@@ -199,8 +203,8 @@ private fun FilterChip(
         onClick = onClick,
         modifier = modifier,
         colors = ButtonDefaults.colors(
-            containerColor = if (selected) Color(0xFF7C4DFF) else Color(0xFF232A3E),
-            contentColor = Color.White
+            containerColor = if (selected) AppAccent else AppSurfaceVariant,
+            contentColor = TextPrimary
         )
     ) {
         Text(label)

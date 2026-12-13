@@ -28,6 +28,12 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.example.cinestreamtv.domain.model.MediaItem
+import com.example.cinestreamtv.ui.theme.AppAccentLight
+import com.example.cinestreamtv.ui.theme.AppBackground
+import com.example.cinestreamtv.ui.theme.AppSurface
+import com.example.cinestreamtv.ui.theme.TextMuted
+import com.example.cinestreamtv.ui.theme.TextPrimary
+import com.example.cinestreamtv.ui.theme.TextSecondary
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -42,7 +48,7 @@ fun FeaturedBanner(
             .fillMaxWidth()
             .height(340.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF161B29))
+            .background(AppSurface)
     ) {
         AsyncImage(
             model = item.backdropUrl,
@@ -56,7 +62,11 @@ fun FeaturedBanner(
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        listOf(Color(0xF00B0E17), Color(0xA00B0E17), Color.Transparent)
+                        listOf(
+                            AppBackground.copy(alpha = 0.94f),
+                            AppBackground.copy(alpha = 0.63f),
+                            Color.Transparent
+                        )
                     )
                 )
         )
@@ -70,14 +80,14 @@ fun FeaturedBanner(
         ) {
             Text(
                 text = "FEATURED",
-                color = Color(0xFF9E7BFF),
+                color = AppAccentLight,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
+                color = TextPrimary,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -86,10 +96,10 @@ fun FeaturedBanner(
                 item.mediaType.name,
                 item.rating?.let { "★ " + String.format("%.1f", it) }
             ).joinToString(" • ")
-            Text(text = meta, color = Color(0xFFB8BFD2), fontSize = 14.sp)
+            Text(text = meta, color = TextMuted, fontSize = 14.sp)
             Text(
                 text = item.overview.ifBlank { "No description available." },
-                color = Color(0xFFD0D5E2),
+                color = TextSecondary,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )

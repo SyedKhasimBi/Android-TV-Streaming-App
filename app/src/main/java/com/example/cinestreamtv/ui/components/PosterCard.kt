@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -18,7 +17,10 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
-import android.util.Log
+import com.example.cinestreamtv.ui.theme.AppSurface
+import com.example.cinestreamtv.ui.theme.AppSurfaceVariant
+import com.example.cinestreamtv.ui.theme.AppTeal
+import com.example.cinestreamtv.ui.theme.TextPrimary
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -36,7 +38,7 @@ fun PosterCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF161B29))
+                .background(AppSurface)
         ) {
             AsyncImage(
                 model = posterUrl,
@@ -45,11 +47,11 @@ fun PosterCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(205.dp)
-                    .background(Color(0xFF232A3E))
+                    .background(AppSurfaceVariant)
             )
             Text(
                 text = title,
-                color = Color.White,
+                color = TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 fontSize = 13.sp,
@@ -59,7 +61,7 @@ fun PosterCard(
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    color = Color(0xFF00BFA5),
+                    color = AppTeal,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp)
                 )

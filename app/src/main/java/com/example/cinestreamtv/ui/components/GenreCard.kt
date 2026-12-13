@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -18,6 +17,9 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import com.example.cinestreamtv.ui.theme.AppBackground
+import com.example.cinestreamtv.ui.theme.AppSurfaceVariant
+import com.example.cinestreamtv.ui.theme.TextPrimary
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -36,7 +38,7 @@ fun GenreCard(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF232A3E))
+                .background(AppSurfaceVariant)
         ) {
             AsyncImage(
                 model = imageUrl,
@@ -44,20 +46,22 @@ fun GenreCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            // Dark fade so the name is readable on any image.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0x330B0E17), Color(0xCC0B0E17))
+                            listOf(
+                                AppBackground.copy(alpha = 0.2f),
+                                AppBackground.copy(alpha = 0.8f)
+                            )
                         )
                     )
             )
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
+                color = TextPrimary,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center)
             )

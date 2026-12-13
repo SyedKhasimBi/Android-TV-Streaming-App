@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
@@ -58,17 +59,38 @@ import com.example.cinestreamtv.ui.UiState
 import com.example.cinestreamtv.ui.components.EmptyState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.LoadingState
+import com.example.cinestreamtv.ui.theme.AppBackground
+import com.example.cinestreamtv.ui.theme.AppError
+import com.example.cinestreamtv.ui.theme.AppSurface
+import com.example.cinestreamtv.ui.theme.AvatarColors
+import com.example.cinestreamtv.ui.theme.TextHint
+import com.example.cinestreamtv.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val ScreenBackground = Color(0xFF0B0E17)
-private val CardBackground = Color(0xFF161B29)
-private val AvatarColors = listOf(
-    Color(0xFF7C4DFF),
-    Color(0xFF00BFA5),
-    Color(0xFFFF6D00),
-    Color(0xFF2979FF)
-)
+@Composable
+private fun ProfileAvatar(
+    avatarId: Int,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    label: String? = null
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(AvatarColors[avatarId % AvatarColors.size], CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (label != null) {
+            Text(
+                text = label.take(1).uppercase(),
+                fontSize = (size.value * 0.38f).sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -145,7 +167,7 @@ fun ProfilePicker(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ScreenBackground),
+            .background(AppBackground),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -155,7 +177,7 @@ fun ProfilePicker(
             Text(
                 text = if (showAddForm) "Create a Profile" else "Who's Watching?",
                 style = MaterialTheme.typography.displaySmall,
-                color = Color.White,
+                color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(32.dp))
@@ -197,31 +219,20 @@ fun ProfilePicker(
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .background(CardBackground)
+                                                .background(AppSurface)
                                                 .padding(16.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(84.dp)
-                                                    .background(
-                                                        AvatarColors[profile.avatarId % AvatarColors.size],
-                                                        CircleShape
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = profile.name.take(1).uppercase(),
-                                                    fontSize = 32.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = Color.White
-                                                )
-                                            }
+                                            ProfileAvatar(
+                                                avatarId = profile.avatarId,
+                                                size = 84.dp,
+                                                label = profile.name
+                                            )
                                             Spacer(modifier = Modifier.height(16.dp))
                                             Text(
                                                 text = profile.name,
-                                                color = Color.White,
+                                                color = TextPrimary,
                                                 style = MaterialTheme.typography.titleMedium
                                             )
                                         }
@@ -248,9 +259,9 @@ fun ProfilePicker(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "Delete ${p.name}? This also removes their list and progress.",
-                    color = Color.White
+                    color = TextPrimary
                 )
-                formError?.let { Text(text = it, color = Color(0xFFFF6B6B)) }
+                formError?.let { Text(text = it, color = AppError) }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Button(onClick = {
@@ -296,7 +307,7 @@ fun ProfilePicker(
                             if (formError != null) formError = null
                         },
                         singleLine = true,
-                        placeholder = { Text("Enter profile name", color = Color.Gray) },
+                        placeholder = { Text("Enter profile name", color = TextHint) },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(
                             onDone = {
@@ -314,23 +325,23 @@ fun ProfilePicker(
                                 } else false
                             },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
                         )
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text(text = "Choose an avatar", color = Color.White)
+                    Text(text = "Choose an avatar", color = TextPrimary)
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        AvatarColors.forEachIndexed { index, color ->
+                        AvatarColors.indices.forEach { index ->
                             val isChosen = index == selectedAvatar
                             Box(
                                 modifier = Modifier
                                     .border(
                                         width = 3.dp,
-                                        color = if (isChosen) Color.White else Color.Transparent,
+                                        color = if (isChosen) TextPrimary else Color.Transparent,
                                         shape = CircleShape
                                     )
                                     .padding(4.dp)
@@ -340,11 +351,7 @@ fun ProfilePicker(
                                     modifier = Modifier.size(56.dp),
                                     shape = CardDefaults.shape(CircleShape)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(color)
-                                    )
+                                    ProfileAvatar(avatarId = index, size = 56.dp)
                                 }
                             }
                         }
@@ -352,7 +359,7 @@ fun ProfilePicker(
 
                     formError?.let {
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = it, color = Color(0xFFFF6B6B))
+                        Text(text = it, color = AppError)
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))

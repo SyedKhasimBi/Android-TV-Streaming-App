@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,13 +38,23 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import com.example.cinestreamtv.domain.model.Episode
 import com.example.cinestreamtv.domain.model.MediaDetail
 import com.example.cinestreamtv.domain.model.MediaItem
 import com.example.cinestreamtv.ui.UiState
 import com.example.cinestreamtv.ui.components.PosterCard
+import com.example.cinestreamtv.ui.theme.AppAccent
+import com.example.cinestreamtv.ui.theme.AppAccentLight
+import com.example.cinestreamtv.ui.theme.AppBackgroundDeep
+import com.example.cinestreamtv.ui.theme.AppError
+import com.example.cinestreamtv.ui.theme.AppSurface
+import com.example.cinestreamtv.ui.theme.AppSurfaceVariant
+import com.example.cinestreamtv.ui.theme.AppTeal
 import com.example.cinestreamtv.ui.theme.Dimension
-import com.example.cinestreamtv.domain.model.Episode
-
+import com.example.cinestreamtv.ui.theme.TextHint
+import com.example.cinestreamtv.ui.theme.TextMuted
+import com.example.cinestreamtv.ui.theme.TextPrimary
+import com.example.cinestreamtv.ui.theme.TextSecondary
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -72,7 +81,7 @@ fun DetailsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF080A12))
+            .background(AppBackgroundDeep)
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -94,7 +103,7 @@ fun DetailsScreen(
                         modifier = Modifier
                             .size(width = 200.dp, height = 300.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF232A3E))
+                            .background(AppSurfaceVariant)
                     )
                     Column(
                         modifier = Modifier.weight(1f),
@@ -103,7 +112,7 @@ fun DetailsScreen(
                         Text(
                             text = detail?.title ?: item.title,
                             style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White,
+                            color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         val meta = listOfNotNull(
@@ -112,22 +121,22 @@ fun DetailsScreen(
                             detail?.runtimeMinutes?.let { "$it min" },
                             (detail?.rating ?: item.rating)?.let { "★ " + String.format("%.1f", it) }
                         ).joinToString(" • ")
-                        Text(text = meta, color = Color(0xFF9E7BFF), fontSize = 16.sp)
+                        Text(text = meta, color = AppAccentLight, fontSize = 16.sp)
 
                         detail?.tagline?.takeIf { it.isNotBlank() }?.let {
-                            Text(text = it, color = Color(0xFFB8BFD2), fontSize = 14.sp)
+                            Text(text = it, color = TextMuted, fontSize = 14.sp)
                         }
                         if (!detail?.genres.isNullOrEmpty()) {
                             Text(
                                 text = detail!!.genres.joinToString(" • ") { it.name },
-                                color = Color(0xFF00BFA5),
+                                color = AppTeal,
                                 fontSize = 14.sp
                             )
                         }
                         Text(
                             text = (detail?.overview ?: item.overview)
                                 .ifBlank { "No description available." },
-                            color = Color(0xFFD0D5E2),
+                            color = TextSecondary,
                             maxLines = 6,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -150,18 +159,18 @@ fun DetailsScreen(
             when (detailState) {
                 is UiState.Loading -> item {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFF7C4DFF))
+                        CircularProgressIndicator(color = AppAccent)
                     }
                 }
                 is UiState.Error -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Couldn't load full details", color = Color.White)
-                        Text(detailState.message, color = Color(0xFFFF6B6B))
+                        Text("Couldn't load full details", color = TextPrimary)
+                        Text(detailState.message, color = AppError)
                         OutlinedButton(onClick = onRetry) { Text("Retry") }
                     }
                 }
                 is UiState.Empty -> item {
-                    Text("No extra details available", color = Color.Gray)
+                    Text("No extra details available", color = TextHint)
                 }
                 is UiState.Success -> {
                     val d = detailState.data
@@ -172,7 +181,7 @@ fun DetailsScreen(
                                 Text(
                                     "Cast",
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = Color.White
+                                    color = TextPrimary
                                 )
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                     items(d.cast.take(20), key = { it.id }) { person ->
@@ -180,7 +189,7 @@ fun DetailsScreen(
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .background(Color(0xFF161B29))
+                                                    .background(AppSurface)
                                                     .padding(8.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally
                                             ) {
@@ -191,18 +200,18 @@ fun DetailsScreen(
                                                     modifier = Modifier
                                                         .size(72.dp)
                                                         .clip(CircleShape)
-                                                        .background(Color(0xFF232A3E))
+                                                        .background(AppSurfaceVariant)
                                                 )
                                                 Text(
                                                     person.name,
-                                                    color = Color.White,
+                                                    color = TextPrimary,
                                                     fontSize = 12.sp,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
                                                     person.character,
-                                                    color = Color.Gray,
+                                                    color = TextHint,
                                                     fontSize = 11.sp,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -221,7 +230,7 @@ fun DetailsScreen(
                                 Text(
                                     "Recommendations",
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = Color.White
+                                    color = TextPrimary
                                 )
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                     items(d.recommendations, key = { it.id }) { rec ->
@@ -242,7 +251,7 @@ fun DetailsScreen(
                                 Text(
                                     "Seasons",
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = Color.White
+                                    color = TextPrimary
                                 )
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     items(d.seasons, key = { it.number }) { season ->
@@ -260,14 +269,14 @@ fun DetailsScreen(
                         when (episodesState) {
                             is UiState.Loading -> item {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(color = Color(0xFF7C4DFF))
+                                    CircularProgressIndicator(color = AppAccent)
                                 }
                             }
                             is UiState.Error -> item {
-                                Text(episodesState.message, color = Color(0xFFFF6B6B))
+                                Text(episodesState.message, color = AppError)
                             }
                             is UiState.Empty -> item {
-                                Text("No episodes available", color = Color.Gray)
+                                Text("No episodes available", color = TextHint)
                             }
                             is UiState.Success -> {
                                 items(episodesState.data, key = { it.id }) { ep ->
@@ -275,7 +284,7 @@ fun DetailsScreen(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .background(Color(0xFF161B29))
+                                                .background(AppSurface)
                                                 .padding(12.dp),
                                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                                         ) {
@@ -286,7 +295,7 @@ fun DetailsScreen(
                                                 modifier = Modifier
                                                     .size(width = 200.dp, height = 112.dp)
                                                     .clip(RoundedCornerShape(8.dp))
-                                                    .background(Color(0xFF232A3E))
+                                                    .background(AppSurfaceVariant)
                                             )
                                             Column(
                                                 modifier = Modifier.weight(1f),
@@ -294,7 +303,7 @@ fun DetailsScreen(
                                             ) {
                                                 Text(
                                                     "${ep.number}. ${ep.title}",
-                                                    color = Color.White,
+                                                    color = TextPrimary,
                                                     fontWeight = FontWeight.SemiBold,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -304,11 +313,11 @@ fun DetailsScreen(
                                                     ep.runtimeMinutes?.let { "$it min" }
                                                 ).joinToString(" • ")
                                                 if (info.isNotBlank()) {
-                                                    Text(info, color = Color(0xFF9E7BFF), fontSize = 12.sp)
+                                                    Text(info, color = AppAccentLight, fontSize = 12.sp)
                                                 }
                                                 Text(
                                                     ep.overview.ifBlank { "No description available." },
-                                                    color = Color(0xFFD0D5E2),
+                                                    color = TextSecondary,
                                                     fontSize = 13.sp,
                                                     maxLines = 3,
                                                     overflow = TextOverflow.Ellipsis
@@ -320,10 +329,8 @@ fun DetailsScreen(
                             }
                         }
                     }
-
                 }
             }
         }
     }
 }
-
