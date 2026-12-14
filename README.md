@@ -79,18 +79,18 @@ Follow these steps to run the project locally on your machine:
 
 ## 📱 App Screenshots
 
-| App Launcher | Profile Selection ("Who's Watching?") |
+| App Launcher | Movie Details & Cast |
 | :---: | :---: |
-| ![Launcher](1.jpg) | ![Who's Watching](2.jpg) |
+| ![Launcher](1.jpg) | ![Movie Details](2.jpg) |
 
-| Create Profile | Home Screen |
+| Home Screen | Browse by Genre & Upcoming |
 | :---: | :---: |
-| ![Create Profile](3.jpg) | ![Home Screen](4.jpg) |
+| ![Home Screen](3.jpg) | ![Browse Genre](4.jpg) |
 
-| Movie Details & Cast | Browse by Genre & Upcoming |
+| Continue Watching | Create Profile |
 | :---: | :---: |
-| ![Movie Details](5.jpg) | ![Browse Genre](6.jpg) |
+| ![Continue Watching](5.jpg) | ![Create Profile](6.jpg) |
 
-| Continue Watching |
+| Profile Selection ("Who's Watching?") |
 | :---: |
-| ![Continue Watching](7.jpg) |
+| ![Who's Watching](7.jpg) |
