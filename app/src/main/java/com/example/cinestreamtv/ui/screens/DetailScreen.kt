@@ -255,7 +255,7 @@ fun DetailsScreen(
                                 )
                                 LazyRow(
                                     modifier = Modifier.focusRestorer { castFirst },
-                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
                                     itemsIndexed(
@@ -327,8 +327,8 @@ fun DetailsScreen(
 
                                 LazyRow(
                                     modifier = Modifier.focusRestorer { recsFirst },
-                                    contentPadding = PaddingValues(vertical = 18.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 18.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     itemsIndexed(
                                         d.recommendations,
@@ -357,6 +357,7 @@ fun DetailsScreen(
                                 )
                                 LazyRow(
                                     modifier = Modifier.focusRestorer { seasonsFirst },
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     itemsIndexed(
