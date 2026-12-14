@@ -260,7 +260,7 @@ fun HomeScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 item {
                     Row(
@@ -619,7 +619,7 @@ private fun MediaRowSection(
     onItemClick: (MediaItem) -> Unit,
     onRetry: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp))  {
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
@@ -637,8 +637,8 @@ private fun MediaRowSection(
             }
             is UiState.Success -> {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     items(state.data, key = { it.id }) { item ->
                         PosterCard(
@@ -660,7 +660,7 @@ private fun ContinueWatchingRow(
     posterLookup: Map<Int, String>,
     onResumeClick: (WatchProgressEntity) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Text(
             text = "Continue Watching",
             style = MaterialTheme.typography.titleLarge,
@@ -669,14 +669,15 @@ private fun ContinueWatchingRow(
             modifier = Modifier.padding(horizontal = 24.dp)
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             items(items, key = { it.movieId }) { progress ->
                 PosterCard(
                     title = progress.title,
                     posterUrl = posterLookup[progress.movieId],
-                    subtitle = "Resume from ${progress.positionMs / 1000}s",
+                    progress = if (progress.durationMs > 0)
+                        progress.positionMs.toFloat() / progress.durationMs else null,
                     onClick = { onResumeClick(progress) }
                 )
             }
@@ -690,7 +691,7 @@ private fun MyListRow(
     items: List<MyListEntity>,
     onItemClick: (MyListEntity) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp))  {
         Text(
             text = "My List",
             style = MaterialTheme.typography.titleLarge,
@@ -699,8 +700,8 @@ private fun MyListRow(
             modifier = Modifier.padding(horizontal = 24.dp)
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             items(items, key = { it.movieId }) { item ->
                 PosterCard(

@@ -2,16 +2,20 @@ package com.example.cinestreamtv.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val AppBackground = Color(0xFF0B0E17)
+val AppBackground = Color(0xFF1D1C1F)
 val AppBackgroundDeep = Color(0xFF080A12)
 val AppSurface = Color(0xFF161B29)
 val AppSurfaceVariant = Color(0xFF232A3E)
 val AppBorder = Color(0xFF3A4256)
 
 
-val AppAccent = Color(0xFF7C4DFF)
-val AppAccentLight = Color(0xFF9E7BFF)
+val AppAccent = Color(0xFFFABD14)
+val AppAccentLight = Color(0xFFFA1496)
+
+val AppAccentTwo = Color(0xFF16BCC4)
 val AppTeal = Color(0xFF00BFA5)
+
+val AppSilver = Color(0xFFC9CED8)
 
 
 val TextPrimary = Color(0xFFFFFFFF)
