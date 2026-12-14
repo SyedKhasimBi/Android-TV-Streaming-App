@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -41,7 +42,8 @@ fun FeaturedBanner(
     item: MediaItem,
     onPlay: () -> Unit,
     onMoreInfo: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFocus: () -> Unit = {}
 ) {
     Box(
         modifier = modifier
@@ -104,8 +106,16 @@ fun FeaturedBanner(
                 overflow = TextOverflow.Ellipsis
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                AppButton(text = "▶ Play", onClick = onPlay)
-                AppButton(text = "More Info", onClick = onMoreInfo)
+                AppButton(
+                    text = "▶  Play",
+                    onClick = onPlay,
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocus() }
+                )
+                AppButton(
+                    text = "More Info",
+                    onClick = onMoreInfo,
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocus() }
+                )
             }
         }
     }

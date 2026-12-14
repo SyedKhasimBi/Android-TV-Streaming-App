@@ -79,8 +79,19 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewResponder
+import androidx.compose.foundation.relocation.bringIntoViewResponder
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+@Suppress("DEPRECATION")
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     profile: Profile,
@@ -118,6 +129,34 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val searchFieldFocusRequester = remember { FocusRequester() }
     val searchButtonFocusRequester = remember { FocusRequester() }
+
+    val listState = rememberLazyListState()
+
+    var bannerFocusTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(bannerFocusTick) {
+        if (bannerFocusTick > 0) {
+            delay(100)
+            listState.animateScrollToItem(0)
+        }
+    }
+
+    val density = LocalDensity.current
+    var headerHeightPx by remember { mutableIntStateOf(0) }
+    var bannerBoxSize by remember { mutableStateOf(IntSize.Zero) }
+
+    val bannerResponder = remember {
+        object : BringIntoViewResponder {
+            override fun calculateRectForParent(localRect: Rect): Rect {
+                val topExtra = headerHeightPx + with(density) { 24.dp.toPx() }
+                return Rect(
+                    Offset(0f, -topExtra),
+                    Size(bannerBoxSize.width.toFloat(), bannerBoxSize.height.toFloat() + topExtra)
+                )
+            }
+
+            override suspend fun bringChildIntoView(localRect: () -> Rect?) {}
+        }
+    }
 
     var recommendationsState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
 
@@ -259,6 +298,7 @@ fun HomeScreen(
     ) {
         if (selectedItem == null && !showFilters) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -267,6 +307,7 @@ fun HomeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .onSizeChanged { headerHeightPx = it.height }
                             .padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -349,11 +390,17 @@ fun HomeScreen(
                 if (featured != null && searchQuery.isBlank()) {
                     item {
                         val resumeMs = continueWatching.find { it.movieId == featured.id }?.positionMs ?: 0L
-                        Box(modifier = Modifier.padding(horizontal = 24.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)
+                                .onSizeChanged { bannerBoxSize = it }
+                                .bringIntoViewResponder(bannerResponder)
+                        ) {
                             FeaturedBanner(
                                 item = featured,
                                 onPlay = { onPlayVideo(featured.id, featured.title, resumeMs) },
-                                onMoreInfo = { selectedItem = featured }
+                                onMoreInfo = { selectedItem = featured },
+                                onFocus = { bannerFocusTick++ }
                             )
                         }
                     }
