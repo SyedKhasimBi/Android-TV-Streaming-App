@@ -76,3 +76,21 @@ Follow these steps to run the project locally on your machine:
 - *Syed Khasim Bi*([@SyedKhasimBi](https://github.com/SyedKhasimBi)
 - *Ishita Banerjee*([@ishita0410](https://github.com/ishita0410)
 - *Rahul*([@rahul-200503](https://github.com/rahul-200503)
+
+## 📱 App Screenshots
+
+| App Launcher | Profile Selection ("Who's Watching?") |
+| :---: | :---: |
+| ![Launcher](1.jpg) | ![Who's Watching](2.jpg) |
+
+| Create Profile | Home Screen |
+| :---: | :---: |
+| ![Create Profile](3.jpg) | ![Home Screen](4.jpg) |
+
+| Movie Details & Cast | Browse by Genre & Upcoming |
+| :---: | :---: |
+| ![Movie Details](5.jpg) | ![Browse Genre](6.jpg) |
+
+| Continue Watching |
+| :---: |
+| ![Continue Watching](7.jpg) |
