@@ -24,6 +24,8 @@ import com.example.cinestreamtv.player.CineStreamPlayerScreen
 import com.example.cinestreamtv.ui.screens.HomeScreen
 import com.example.cinestreamtv.ui.screens.ProfilePicker
 import com.example.cinestreamtv.ui.theme.CineStreamTVTheme
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.cinestreamtv.ui.screens.SplashScreen
 
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalTvMaterial3Api::class)
@@ -54,11 +56,15 @@ class MainActivity : ComponentActivity() {
                     var activePlayerMovieId by remember { mutableStateOf<Int?>(null) }
                     var activePlayerTitle by remember { mutableStateOf("") }
                     var activeStartPositionMs by remember { mutableLongStateOf(0L) }
+                    var showSplash by rememberSaveable { mutableStateOf(true) }
 
                     val currentProfile = selectedProfile
                     val currentMovieId = activePlayerMovieId
 
                     when {
+                        showSplash -> {
+                            SplashScreen(onFinished = { showSplash = false })
+                        }
                         currentProfile == null -> {
                             ProfilePicker(
                                 profileRepository = profileRepository,

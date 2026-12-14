@@ -13,17 +13,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-
-private val AccentColor = Color(0xFF7C4DFF)
-private val ErrorColor = Color(0xFFFF6B6B)
-private val MutedColor = Color.Gray
+import com.example.cinestreamtv.ui.theme.AppAccent
+import com.example.cinestreamtv.ui.theme.AppError
+import com.example.cinestreamtv.ui.theme.TextHint
+import com.example.cinestreamtv.ui.theme.TextPrimary
 
 @Composable
 fun LoadingState(modifier: Modifier = Modifier) {
@@ -31,7 +30,7 @@ fun LoadingState(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator(color = AccentColor)
+        CircularProgressIndicator(color = AppAccent)
     }
 }
 
@@ -57,11 +56,11 @@ fun ErrorState(
         Text(
             text = "Something went wrong",
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White
+            color = TextPrimary
         )
         Text(
             text = message,
-            color = ErrorColor,
+            color = AppError,
             textAlign = TextAlign.Center
         )
         Button(
@@ -88,7 +87,7 @@ fun EmptyState(
     ) {
         Text(
             text = message,
-            color = MutedColor,
+            color = TextHint,
             textAlign = TextAlign.Center
         )
         if (actionLabel != null && onAction != null) {

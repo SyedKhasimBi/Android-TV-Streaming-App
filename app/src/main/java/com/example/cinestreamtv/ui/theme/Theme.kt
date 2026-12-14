@@ -12,9 +12,11 @@ fun CineStreamTVTheme(
 ) {
     val colorScheme =
         darkColorScheme(
-            primary = Purple80,
-            secondary = PurpleGrey80,
-            tertiary = Pink80
+            primary = AppAccent,
+            background = AppBackground,
+            surface = AppSurface,
+            onSurface = TextPrimary,
+            error = AppError
         )
     MaterialTheme(
         colorScheme = colorScheme,

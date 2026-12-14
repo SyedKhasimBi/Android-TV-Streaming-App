@@ -1,0 +1,61 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="256dp"
+    android:height="256dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+  <path
+      android:pathData="M128,128m-128,0a128,128 0,1 1,256 0a128,128 0,1 1,-256 0">
+    <aapt:attr name="android:fillColor">
+      <gradient
+          android:startX="128"
+          android:startY="0"
+          android:endX="128"
+          android:endY="256"
+          android:type="linear">
+        <item android:offset="0.02" android:color="#FFFABD14"/>
+        <item android:offset="1" android:color="#FF16BCC4"/>
+      </gradient>
+    </aapt:attr>
+  </path>
+  <path
+      android:pathData="M84.5,67.5h78v30h-78z"
+      android:strokeAlpha="0.83"
+      android:strokeWidth="3"
+      android:fillColor="#00000000"
+      android:strokeColor="#4A042B"/>
+  <group>
+    <clip-path
+        android:pathData="M83.52,97.05H163.47V61H172.66L172.48,61.14L195,89.4V191H61V61H83.52V97.05Z"/>
+    <path
+        android:pathData="M83.52,97.05H163.47V61H172.66L172.48,61.14L195,89.4V191H61V61H83.52V97.05Z"
+        android:strokeWidth="8"
+        android:fillColor="#00000000"
+        android:strokeColor="#4A042B"/>
+  </group>
+  <path
+      android:pathData="M144,72h14v21h-14z"
+      android:fillColor="#4A042B"/>
+  <path
+      android:pathData="M74,104h103v78h-103z"
+      android:fillColor="#DD57A3"
+      android:fillAlpha="0.7"/>
+  <path
+      android:pathData="M78,113h94v3h-94z"
+      android:fillColor="#4A042B"/>
+  <path
+      android:pathData="M78,125h94v3h-94z"
+      android:fillColor="#4A042B"/>
+  <path
+      android:pathData="M78,137h94v3h-94z"
+      android:fillColor="#4A042B"/>
+  <path
+      android:pathData="M78,149h94v3h-94z"
+      android:fillColor="#4A042B"/>
+  <path
+      android:pathData="M78,161h94v3h-94z"
+      android:fillColor="#4A042B"/>
+  <path
+      android:pathData="M78,173h94v3h-94z"
+      android:fillColor="#4A042B"/>
+</vector>

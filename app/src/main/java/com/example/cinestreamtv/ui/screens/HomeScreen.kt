@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -62,19 +61,37 @@ import com.example.cinestreamtv.domain.model.MediaType
 import com.example.cinestreamtv.domain.model.Profile
 import com.example.cinestreamtv.domain.model.SearchFilters
 import com.example.cinestreamtv.ui.UiState
+import com.example.cinestreamtv.ui.components.AppButton
 import com.example.cinestreamtv.ui.components.EmptyState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.FeaturedBanner
 import com.example.cinestreamtv.ui.components.GenreCard
 import com.example.cinestreamtv.ui.components.LoadingState
 import com.example.cinestreamtv.ui.components.PosterCard
+import com.example.cinestreamtv.ui.theme.AppAccentLight
+import com.example.cinestreamtv.ui.theme.AppBackground
+import com.example.cinestreamtv.ui.theme.AppBorder
+import com.example.cinestreamtv.ui.theme.AppSurface
+import com.example.cinestreamtv.ui.theme.TextHint
+import com.example.cinestreamtv.ui.theme.TextPrimary
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewResponder
+import androidx.compose.foundation.relocation.bringIntoViewResponder
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+@Suppress("DEPRECATION")
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     profile: Profile,
@@ -112,6 +129,34 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val searchFieldFocusRequester = remember { FocusRequester() }
     val searchButtonFocusRequester = remember { FocusRequester() }
+
+    val listState = rememberLazyListState()
+
+    var bannerFocusTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(bannerFocusTick) {
+        if (bannerFocusTick > 0) {
+            delay(100)
+            listState.animateScrollToItem(0)
+        }
+    }
+
+    val density = LocalDensity.current
+    var headerHeightPx by remember { mutableIntStateOf(0) }
+    var bannerBoxSize by remember { mutableStateOf(IntSize.Zero) }
+
+    val bannerResponder = remember {
+        object : BringIntoViewResponder {
+            override fun calculateRectForParent(localRect: Rect): Rect {
+                val topExtra = headerHeightPx + with(density) { 24.dp.toPx() }
+                return Rect(
+                    Offset(0f, -topExtra),
+                    Size(bannerBoxSize.width.toFloat(), bannerBoxSize.height.toFloat() + topExtra)
+                )
+            }
+
+            override suspend fun bringChildIntoView(localRect: () -> Rect?) {}
+        }
+    }
 
     var recommendationsState by remember { mutableStateOf<UiState<List<MediaItem>>>(UiState.Empty) }
 
@@ -249,18 +294,20 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0E17))
+            .background(AppBackground)
     ) {
         if (selectedItem == null && !showFilters) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 item {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .onSizeChanged { headerHeightPx = it.height }
                             .padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -268,7 +315,7 @@ fun HomeScreen(
                         Text(
                             text = "CineStream TV",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = Color(0xFF9E7BFF),
+                            color = AppAccentLight,
                             fontWeight = FontWeight.Bold
                         )
 
@@ -283,13 +330,13 @@ fun HomeScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 singleLine = true,
-                                placeholder = { Text("Search movies & TV...", color = Color.Gray) },
+                                placeholder = { Text("Search movies & TV...", color = TextHint) },
                                 modifier = Modifier
                                     .width(320.dp)
                                     .focusRequester(searchFieldFocusRequester),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
+                                    focusedTextColor = TextPrimary,
+                                    unfocusedTextColor = TextPrimary
                                 )
                             )
                         } else {
@@ -313,17 +360,17 @@ fun HomeScreen(
                                         }
                                     }
                                     .focusable()
-                                    .background(Color(0xFF161B29), RoundedCornerShape(8.dp))
+                                    .background(AppSurface, RoundedCornerShape(8.dp))
                                     .border(
                                         width = if (isBoxFocused) 2.dp else 1.dp,
-                                        color = if (isBoxFocused) Color(0xFF9E7BFF) else Color(0xFF3A4256),
+                                        color = if (isBoxFocused) AppAccentLight else AppBorder,
                                         shape = RoundedCornerShape(8.dp)
                                     )
                                     .padding(horizontal = 16.dp)
                             ) {
                                 Text(
                                     text = searchQuery.ifBlank { "Search movies & TV..." },
-                                    color = if (searchQuery.isBlank()) Color.Gray else Color.White,
+                                    color = if (searchQuery.isBlank()) TextHint else TextPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -331,10 +378,8 @@ fun HomeScreen(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedButton(onClick = { showFilters = true }) { Text("Filters") }
-                            OutlinedButton(onClick = onSwitchProfile) {
-                                Text(text = "Profile: ${profile.name}")
-                            }
+                            AppButton(text = "Filters", onClick = { showFilters = true })
+                            AppButton(text = "Profile: ${profile.name}", onClick = onSwitchProfile)
                         }
                     }
                 }
@@ -345,11 +390,17 @@ fun HomeScreen(
                 if (featured != null && searchQuery.isBlank()) {
                     item {
                         val resumeMs = continueWatching.find { it.movieId == featured.id }?.positionMs ?: 0L
-                        Box(modifier = Modifier.padding(horizontal = 24.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)
+                                .onSizeChanged { bannerBoxSize = it }
+                                .bringIntoViewResponder(bannerResponder)
+                        ) {
                             FeaturedBanner(
                                 item = featured,
                                 onPlay = { onPlayVideo(featured.id, featured.title, resumeMs) },
-                                onMoreInfo = { selectedItem = featured }
+                                onMoreInfo = { selectedItem = featured },
+                                onFocus = { bannerFocusTick++ }
                             )
                         }
                     }
@@ -457,7 +508,7 @@ fun HomeScreen(
 
                 item {
                     MediaRowSection(
-                        title = "Airing Movies",
+                        title = "Airing Today",
                         state = airingTodayState,
                         onItemClick = { selectedItem = it },
                         onRetry = { homeRetryKey++ }
@@ -497,7 +548,7 @@ fun HomeScreen(
                             Text(
                                 text = "Browse by Genre",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = Color.White,
+                                color = TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 24.dp)
                             )
@@ -614,11 +665,11 @@ private fun MediaRowSection(
     onItemClick: (MediaItem) -> Unit,
     onRetry: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp))  {
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White,
+            color = TextPrimary,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 24.dp)
         )
@@ -632,8 +683,8 @@ private fun MediaRowSection(
             }
             is UiState.Success -> {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     items(state.data, key = { it.id }) { item ->
                         PosterCard(
@@ -655,23 +706,24 @@ private fun ContinueWatchingRow(
     posterLookup: Map<Int, String>,
     onResumeClick: (WatchProgressEntity) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Text(
             text = "Continue Watching",
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White,
+            color = TextPrimary,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 24.dp)
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             items(items, key = { it.movieId }) { progress ->
                 PosterCard(
                     title = progress.title,
                     posterUrl = posterLookup[progress.movieId],
-                    subtitle = "Resume from ${progress.positionMs / 1000}s",
+                    progress = if (progress.durationMs > 0)
+                        progress.positionMs.toFloat() / progress.durationMs else null,
                     onClick = { onResumeClick(progress) }
                 )
             }
@@ -685,17 +737,17 @@ private fun MyListRow(
     items: List<MyListEntity>,
     onItemClick: (MyListEntity) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp))  {
         Text(
             text = "My List",
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White,
+            color = TextPrimary,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 24.dp)
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             items(items, key = { it.movieId }) { item ->
                 PosterCard(
