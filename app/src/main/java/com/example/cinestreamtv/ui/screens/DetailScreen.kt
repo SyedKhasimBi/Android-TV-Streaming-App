@@ -2,6 +2,7 @@ package com.example.cinestreamtv.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,26 +17,37 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewResponder
+import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
@@ -51,6 +63,7 @@ import com.example.cinestreamtv.domain.model.Episode
 import com.example.cinestreamtv.domain.model.MediaDetail
 import com.example.cinestreamtv.domain.model.MediaItem
 import com.example.cinestreamtv.ui.UiState
+import com.example.cinestreamtv.ui.components.AppButton
 import com.example.cinestreamtv.ui.components.PosterCard
 import com.example.cinestreamtv.ui.theme.AppAccent
 import com.example.cinestreamtv.ui.theme.AppAccentLight
@@ -72,7 +85,12 @@ private val CastBorderBrush = Brush.linearGradient(
     listOf(AppAccent, AppAccentLight, AppAccentTwo)
 )
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+@Suppress("DEPRECATION")
+@OptIn(
+    ExperimentalTvMaterial3Api::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalComposeUiApi::class
+)
 @Composable
 fun DetailsScreen(
     item: MediaItem,
@@ -92,9 +110,23 @@ fun DetailsScreen(
     val listState = rememberLazyListState()
     val detail = (detailState as? UiState.Success)?.data
 
-    var topFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(topFocused) {
-        if (topFocused) {
+    val castFirst = remember { FocusRequester() }
+    val recsFirst = remember { FocusRequester() }
+    val seasonsFirst = remember { FocusRequester() }
+
+    var topSize by remember { mutableStateOf(IntSize.Zero) }
+    val topResponder = remember {
+        object : BringIntoViewResponder {
+            override fun calculateRectForParent(localRect: Rect): Rect =
+                Rect(Offset.Zero, Size(topSize.width.toFloat(), topSize.height.toFloat()))
+
+            override suspend fun bringChildIntoView(localRect: () -> Rect?) {}
+        }
+    }
+
+    var topFocusTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(topFocusTick) {
+        if (topFocusTick > 0) {
             delay(100)
             listState.animateScrollToItem(0)
         }
@@ -121,7 +153,8 @@ fun DetailsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { topFocused = it.hasFocus },
+                        .onSizeChanged { topSize = it }
+                        .bringIntoViewResponder(topResponder),
                     horizontalArrangement = Arrangement.spacedBy(28.dp)
                 ) {
                     AsyncImage(
@@ -169,16 +202,25 @@ fun DetailsScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Button(
+                            AppButton(
+                                text = if (savedProgress > 0L) "▶  Resume" else "▶  Play Now",
                                 onClick = onPlay,
-                                modifier = Modifier.focusRequester(playFocus)
-                            ) {
-                                Text(if (savedProgress > 0L) "Resume Play" else "Play Now")
-                            }
-                            OutlinedButton(onClick = onToggleMyList) {
-                                Text(if (isInMyList) "✓ In My List" else "+ My List")
-                            }
-                            OutlinedButton(onClick = onClose) { Text("Close") }
+                                modifier = Modifier
+                                    .focusRequester(playFocus)
+                                    .onFocusChanged { if (it.hasFocus) topFocusTick++ }
+                            )
+                            AppButton(
+                                text = if (isInMyList) "✓  In My List" else "+  My List",
+                                onClick = onToggleMyList,
+                                modifier = Modifier
+                                    .onFocusChanged { if (it.hasFocus) topFocusTick++ }
+                            )
+                            AppButton(
+                                text = "Close",
+                                onClick = onClose,
+                                modifier = Modifier
+                                    .onFocusChanged { if (it.hasFocus) topFocusTick++ }
+                            )
                         }
                     }
                 }
@@ -212,10 +254,14 @@ fun DetailsScreen(
                                     color = TextPrimary
                                 )
                                 LazyRow(
+                                    modifier = Modifier.focusRestorer { castFirst },
                                     contentPadding = PaddingValues(vertical = 8.dp),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
-                                    items(d.cast.take(20), key = { it.id }) { person ->
+                                    itemsIndexed(
+                                        d.cast.take(20),
+                                        key = { _, person -> person.id }
+                                    ) { index, person ->
                                         Card(
                                             onClick = {},
                                             shape = CardDefaults.shape(shape = CastShape),
@@ -225,7 +271,12 @@ fun DetailsScreen(
                                                     shape = CastShape
                                                 )
                                             ),
-                                            modifier = Modifier.width(120.dp)
+                                            modifier = Modifier
+                                                .width(120.dp)
+                                                .then(
+                                                    if (index == 0) Modifier.focusRequester(castFirst)
+                                                    else Modifier
+                                                )
                                         ) {
                                             Column(
                                                 modifier = Modifier
@@ -273,15 +324,22 @@ fun DetailsScreen(
                                     style = MaterialTheme.typography.titleLarge,
                                     color = TextPrimary
                                 )
+
                                 LazyRow(
+                                    modifier = Modifier.focusRestorer { recsFirst },
                                     contentPadding = PaddingValues(vertical = 18.dp),
                                     horizontalArrangement = Arrangement.spacedBy(0.dp)
                                 ) {
-                                    items(d.recommendations, key = { it.id }) { rec ->
+                                    itemsIndexed(
+                                        d.recommendations,
+                                        key = { _, rec -> rec.id }
+                                    ) { index, rec ->
                                         PosterCard(
                                             title = rec.title,
                                             posterUrl = rec.posterUrl,
-                                            onClick = { onItemClick(rec) }
+                                            onClick = { onItemClick(rec) },
+                                            modifier = if (index == 0) Modifier.focusRequester(recsFirst)
+                                            else Modifier
                                         )
                                     }
                                 }
@@ -297,13 +355,28 @@ fun DetailsScreen(
                                     style = MaterialTheme.typography.titleLarge,
                                     color = TextPrimary
                                 )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    items(d.seasons, key = { it.number }) { season ->
+                                LazyRow(
+                                    modifier = Modifier.focusRestorer { seasonsFirst },
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    itemsIndexed(
+                                        d.seasons,
+                                        key = { _, season -> season.number }
+                                    ) { index, season ->
                                         val label = season.name.ifBlank { "Season ${season.number}" }
+                                        val btnModifier =
+                                            if (index == 0) Modifier.focusRequester(seasonsFirst)
+                                            else Modifier
                                         if (season.number == selectedSeason) {
-                                            Button(onClick = { onSeasonSelected(season.number) }) { Text(label) }
+                                            Button(
+                                                onClick = { onSeasonSelected(season.number) },
+                                                modifier = btnModifier
+                                            ) { Text(label) }
                                         } else {
-                                            OutlinedButton(onClick = { onSeasonSelected(season.number) }) { Text(label) }
+                                            OutlinedButton(
+                                                onClick = { onSeasonSelected(season.number) },
+                                                modifier = btnModifier
+                                            ) { Text(label) }
                                         }
                                     }
                                 }

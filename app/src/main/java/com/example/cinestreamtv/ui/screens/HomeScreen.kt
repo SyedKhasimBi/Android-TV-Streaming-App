@@ -61,6 +61,7 @@ import com.example.cinestreamtv.domain.model.MediaType
 import com.example.cinestreamtv.domain.model.Profile
 import com.example.cinestreamtv.domain.model.SearchFilters
 import com.example.cinestreamtv.ui.UiState
+import com.example.cinestreamtv.ui.components.AppButton
 import com.example.cinestreamtv.ui.components.EmptyState
 import com.example.cinestreamtv.ui.components.ErrorState
 import com.example.cinestreamtv.ui.components.FeaturedBanner
@@ -336,10 +337,8 @@ fun HomeScreen(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedButton(onClick = { showFilters = true }) { Text("Filters") }
-                            OutlinedButton(onClick = onSwitchProfile) {
-                                Text(text = "Profile: ${profile.name}")
-                            }
+                            AppButton(text = "Filters", onClick = { showFilters = true })
+                            AppButton(text = "Profile: ${profile.name}", onClick = onSwitchProfile)
                         }
                     }
                 }

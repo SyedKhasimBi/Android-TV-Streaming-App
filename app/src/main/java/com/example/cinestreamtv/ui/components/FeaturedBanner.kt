@@ -104,8 +104,8 @@ fun FeaturedBanner(
                 overflow = TextOverflow.Ellipsis
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Button(onClick = onPlay) { Text("Play") }
-                OutlinedButton(onClick = onMoreInfo) { Text("More Info") }
+                AppButton(text = "▶ Play", onClick = onPlay)
+                AppButton(text = "More Info", onClick = onMoreInfo)
             }
         }
     }
