@@ -1,6 +1,7 @@
 package com.example.cinestreamtv.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,24 +16,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
@@ -45,6 +54,7 @@ import com.example.cinestreamtv.ui.UiState
 import com.example.cinestreamtv.ui.components.PosterCard
 import com.example.cinestreamtv.ui.theme.AppAccent
 import com.example.cinestreamtv.ui.theme.AppAccentLight
+import com.example.cinestreamtv.ui.theme.AppAccentTwo
 import com.example.cinestreamtv.ui.theme.AppBackgroundDeep
 import com.example.cinestreamtv.ui.theme.AppError
 import com.example.cinestreamtv.ui.theme.AppSurface
@@ -55,6 +65,12 @@ import com.example.cinestreamtv.ui.theme.TextHint
 import com.example.cinestreamtv.ui.theme.TextMuted
 import com.example.cinestreamtv.ui.theme.TextPrimary
 import com.example.cinestreamtv.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
+
+private val CastShape = RoundedCornerShape(12.dp)
+private val CastBorderBrush = Brush.linearGradient(
+    listOf(AppAccent, AppAccentLight, AppAccentTwo)
+)
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -73,7 +89,16 @@ fun DetailsScreen(
     onSeasonSelected: (Int) -> Unit
 ) {
     val playFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
     val detail = (detailState as? UiState.Success)?.data
+
+    var topFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(topFocused) {
+        if (topFocused) {
+            delay(100)
+            listState.animateScrollToItem(0)
+        }
+    }
 
     BackHandler(onBack = onClose)
     LaunchedEffect(item.id) { runCatching { playFocus.requestFocus() } }
@@ -84,6 +109,7 @@ fun DetailsScreen(
             .background(AppBackgroundDeep)
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 horizontal = Dimension.HorizontalPadding,
@@ -93,7 +119,9 @@ fun DetailsScreen(
         ) {
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { topFocused = it.hasFocus },
                     horizontalArrangement = Arrangement.spacedBy(28.dp)
                 ) {
                     AsyncImage(
@@ -183,9 +211,22 @@ fun DetailsScreen(
                                     style = MaterialTheme.typography.titleLarge,
                                     color = TextPrimary
                                 )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                LazyRow(
+                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
                                     items(d.cast.take(20), key = { it.id }) { person ->
-                                        Card(onClick = {}, modifier = Modifier.width(120.dp)) {
+                                        Card(
+                                            onClick = {},
+                                            shape = CardDefaults.shape(shape = CastShape),
+                                            border = CardDefaults.border(
+                                                focusedBorder = Border(
+                                                    border = BorderStroke(3.dp, CastBorderBrush),
+                                                    shape = CastShape
+                                                )
+                                            ),
+                                            modifier = Modifier.width(120.dp)
+                                        ) {
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -226,13 +267,16 @@ fun DetailsScreen(
 
                     if (d.recommendations.isNotEmpty()) {
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                                 Text(
                                     "Recommendations",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = TextPrimary
                                 )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                LazyRow(
+                                    contentPadding = PaddingValues(vertical = 18.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                                ) {
                                     items(d.recommendations, key = { it.id }) { rec ->
                                         PosterCard(
                                             title = rec.title,

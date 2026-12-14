@@ -45,8 +45,8 @@ import com.example.cinestreamtv.ui.theme.TextPrimary
 
 private val CardShape = RoundedCornerShape(12.dp)
 private val BorderWidth = 3.dp
-private const val BORDER_CYCLE_MS = 3000     // one full colour loop; lower = faster
-private const val BORDER_PERIOD_PX = 700f    // length of one colour cycle
+private const val BORDER_CYCLE_MS = 3000
+private const val BORDER_PERIOD_PX = 700f
 
 private val ZeroState = object : State<Float> { override val value = 0f }
 
@@ -61,7 +61,6 @@ fun GenreCard(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
 
-    // Runs only while focused. Read in the draw phase below, so no per-frame recomposition.
     val shift: State<Float> =
         if (focused) {
             rememberInfiniteTransition(label = "genreBorder").animateFloat(
@@ -76,7 +75,7 @@ fun GenreCard(
         onClick = onClick,
         interactionSource = interactionSource,
         shape = CardDefaults.shape(shape = CardShape),
-        border = CardDefaults.border(focusedBorder = Border.None),   // we draw our own
+        border = CardDefaults.border(focusedBorder = Border.None),
         modifier = modifier
             .width(240.dp)
             .height(135.dp)
@@ -112,7 +111,7 @@ fun GenreCard(
                 modifier = Modifier.align(Alignment.Center)
             )
 
-            // Animated border overlay, drawn last so it sits on top of the image.
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
