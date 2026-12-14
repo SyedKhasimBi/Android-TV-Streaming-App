@@ -92,14 +92,6 @@ import kotlinx.coroutines.launch
 private val FrameWidth = 4.dp
 private val PreviewRingBrush = Brush.linearGradient(listOf(AppAccent, AppAccentLight, AppAccentTwo))
 
-/**
- * Round avatar that can be focused and clicked.
- *
- * The frame is the Card's own border, so it is part of the surface that gets scaled on focus
- * and always grows together with the avatar.
- *  - Focused: silver frame, avatar zooms.
- *  - Selected (not focused): white frame.
- */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun AvatarCard(
@@ -153,10 +145,6 @@ private fun AvatarCard(
     }
 }
 
-/**
- * Confirmation shown in its own window, so it can never end up off-screen
- * and D-pad focus stays inside it. Focus starts on Cancel (the safe choice).
- */
 @Composable
 private fun DeleteProfileDialog(
     profileName: String,
@@ -306,7 +294,6 @@ fun ProfilePicker(
             .background(AppBackground),
         contentAlignment = Alignment.Center
     ) {
-        // Soft glow behind the content
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -317,15 +304,12 @@ fun ProfilePicker(
                 )
         )
 
-        // verticalScroll: if the content is taller than the screen (e.g. the keyboard is open),
-        // D-pad focus scrolls the focused item into view instead of pushing it off-screen.
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 32.dp, vertical = 24.dp)
         ) {
-            // Logo is hidden on the form to keep everything (incl. Save) on screen
             if (!showAddForm) {
                 Image(
                     painter = painterResource(R.drawable.tv_logo),
@@ -366,7 +350,6 @@ fun ProfilePicker(
                         message = "Create your first profile to get started"
                     )
                     is UiState.Success -> {
-                        // Vertical padding leaves room for the focus zoom
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(28.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
@@ -425,7 +408,6 @@ fun ProfilePicker(
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Live preview of the chosen avatar
                     Box(
                         modifier = Modifier
                             .size(100.dp)
