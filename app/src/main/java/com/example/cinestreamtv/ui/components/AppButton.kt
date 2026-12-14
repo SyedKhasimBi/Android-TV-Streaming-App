@@ -41,7 +41,7 @@ import com.example.cinestreamtv.ui.theme.TextPrimary
 
 private val ButtonShape = RoundedCornerShape(50)
 private val BorderWidth = 3.dp
-private const val SHIFT_CYCLE_MS = 2500
+private const val SHIFT_CYCLE_MS = 4000
 private const val SHIFT_PERIOD_PX = 500f
 private const val FILL_ALPHA = 0.30f
 
